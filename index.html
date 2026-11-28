@@ -507,7 +507,6 @@
       let flat = [];
       if (Array.isArray(rawTiles)) {
         if (rawTiles.length > 0 && Array.isArray(rawTiles[0])) {
-          // Matriz 2D -> aplanar
           for (let r = 0; r < rawTiles.length; r++) {
             if (Array.isArray(rawTiles[r])) {
               for (let c = 0; c < rawTiles[r].length; c++) {
@@ -792,7 +791,6 @@
       const newTiles = Array(newSize * newSize).fill(null);
 
       if (oldSize === 15 && newSize === 30) {
-        // Expandir cada tesela a un bloque 2x2
         for (let r = 0; r < 15; r++) {
           for (let c = 0; c < 15; c++) {
             const color = oldTiles[r * 15 + c];
@@ -806,7 +804,6 @@
           }
         }
       } else if (oldSize === 30 && newSize === 15) {
-        // Condensar cada bloque 2x2 al color predominante
         for (let r = 0; r < 15; r++) {
           for (let c = 0; c < 15; c++) {
             const sr = r * 2;
@@ -850,7 +847,6 @@
       const btnConv = document.getElementById("btnResizeConvert");
 
       if (state.size === targetSize) {
-        // Botón "Convertir figura actual..."
         const opposite = state.size === 15 ? 30 : 15;
         state.pendingTargetSize = opposite;
         title.textContent = `Convertir a ${opposite} × ${opposite}`;
@@ -1029,7 +1025,6 @@
       const filename = sanitizeJsonFilename(rawName);
       const versionLabel = filename.replace(/\.json$/i, "");
 
-      // Si el tablero actual tiene dibujo y no está vacío, ofrecer respaldo completo incluyendo archivados
       const designsToExport = state.archive.slice();
       if (designsToExport.length === 0 && state.tiles.some(Boolean)) {
         designsToExport.push({
@@ -1081,7 +1076,6 @@
             break;
           }
         }
-        // Si el JSON raíz es un único diseño guardado directamente
         if (candidates.length === 0 && (parsed.tiles || parsed.grid || parsed.cells || parsed.board || parsed.matrix)) {
           candidates = [parsed];
         }
@@ -1276,8 +1270,7 @@
       if (notes) {
         lines.push(``, `*Notas:* ${notes}`);
       }
-      return lines.join("
-");
+      return lines.join("\n");
     }
 
     function sendOrderViaWhatsApp() {
@@ -1306,7 +1299,6 @@
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
       const data = getOrderData();
 
-      // Encabezado
       doc.setFillColor(15, 23, 42);
       doc.rect(0, 0, 215.9, 24, "F");
       doc.setTextColor(255, 255, 255);
@@ -1321,7 +1313,6 @@
       doc.setFontSize(9.5);
       doc.text(`Formato: ${data.size} × ${data.size} (Teselas con bordes rectos 90°)   |   Teselas pintadas: ${data.usedTiles} / ${data.totalCapacity}   |   Fecha: ${new Date().toLocaleDateString("es-CL")}`, 14, 39);
 
-      // Dibujo del mosaico con esquinas 100% rectas (rect sin bordes redondeados)
       const boardMm = 92;
       const startX = 14;
       const startY = 45;
@@ -1350,7 +1341,6 @@
         }
       }
 
-      // Columna derecha junto al dibujo: Accesorios Sugeridos
       let rightX = 114;
       let rightY = 48;
       doc.setFont("helvetica", "bold");
@@ -1371,7 +1361,6 @@
         doc.setTextColor(15, 23, 42);
       }
 
-      // Tabla inferior: Desglose de Teselas por Color
       let y = startY + boardMm + 12;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
@@ -1445,7 +1434,6 @@
         state.isPainting = false;
       });
 
-      // Herramientas
       document.querySelectorAll(".tool-btn").forEach(btn => {
         btn.addEventListener("click", () => setTool(btn.dataset.tool));
       });
@@ -1485,13 +1473,11 @@
         saveToLocalStorage();
       });
 
-      // Nombre diseño
       document.getElementById("designNameInput").addEventListener("input", (e) => {
         state.designName = e.target.value;
         saveToLocalStorage();
       });
 
-      // Botones superiores
       document.getElementById("btnNew").addEventListener("click", () => {
         pushUndoSnapshot();
         state.designName = "Nuevo Mosaico";
@@ -1519,7 +1505,6 @@
         showToast("Resumen copiado al portapapeles");
       });
 
-      // Cambio de tamaño / conversión
       document.getElementById("btnSize15").addEventListener("click", () => openResizeDialog(15));
       document.getElementById("btnSize30").addEventListener("click", () => openResizeDialog(30));
       document.getElementById("btnConvertBoard").addEventListener("click", () => openResizeDialog(state.size));
@@ -1549,7 +1534,6 @@
         showToast(`Nuevo tablero en blanco ${target} × ${target}`);
       });
 
-      // Respaldos JSON
       document.getElementById("btnExportJson").addEventListener("click", openExportJsonDialog);
       document.getElementById("closeExportJsonModal").addEventListener("click", () => document.getElementById("exportJsonModal").classList.add("hidden"));
       document.getElementById("cancelExportJson").addEventListener("click", () => document.getElementById("exportJsonModal").classList.add("hidden"));
