@@ -1,2132 +1,1575 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mosaicos Creativos - Estudio de Diseño y Pedidos</title>
-    <!-- Tailwind CSS (CDN) -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Tipografía moderna y legible -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- jsPDF para generación de PDF Tamaño Carta -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f1f5f9;
-            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-            background-size: 20px 20px;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        /* Teselas con esquinas 100% rectas (90 grados) para máxima definición */
-        .tile-rect {
-            border-radius: 0 !important;
-            box-shadow:
-                inset 0 1px 2px rgba(255, 255, 255, 0.45),
-                inset 0 -1px 2px rgba(0, 0, 0, 0.18);
-            transition: background-color 0.06s ease;
-        }
-
-        .tile-rect-empty {
-            border-radius: 0 !important;
-            background-color: #ffffff;
-            box-shadow: inset 0 0 0 1px rgba(226, 232, 240, 0.55);
-        }
-
-        .tile-metallic {
-            background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.14) 100%);
-        }
-
-        /* Swatch de paleta con bordes rectos para representar la tesela real */
-        .swatch-btn {
-            border-radius: 0 !important;
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .swatch-btn:hover {
-            transform: scale(1.1);
-            z-index: 5;
-        }
-        .swatch-active {
-            transform: scale(1.14) !important;
-            box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f172a, 0 4px 10px rgba(0, 0, 0, 0.25) !important;
-            z-index: 10;
-        }
-
-        /* Evitar scroll accidental al dibujar en pantallas táctiles */
-        #mosaic-board {
-            touch-action: none;
-        }
-
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mosaicos Creativos - Estudio de Diseño y Pedidos</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- jsPDF para exportación Carta -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    /* Teselas estrictamente con bordes rectos (90 grados) */
+    .mosaic-board {
+      display: grid;
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: 1 / 1;
+      background-color: #ffffff;
+      border: 2px solid #334155;
+      border-radius: 0 !important;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0 auto;
+    }
+    .tile-cell {
+      border-radius: 0 !important;
+      width: 100%;
+      height: 100%;
+      transition: background-color 0.05s ease;
+    }
+    .show-grid .tile-cell {
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .swatch-rect {
+      border-radius: 0 !important;
+    }
+    /* Scrollbar limpio */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col text-slate-800 overflow-x-hidden">
+<body class="min-h-screen pb-12">
 
-    <!-- BARRA SUPERIOR -->
-    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-            
-            <!-- Identidad de la App -->
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-slate-900 p-1.5 shadow-sm flex items-center justify-center">
-                    <div class="w-full h-full grid grid-cols-2 gap-0.5">
-                        <span class="bg-rose-500 rounded-none"></span>
-                        <span class="bg-amber-400 rounded-none"></span>
-                        <span class="bg-sky-500 rounded-none"></span>
-                        <span class="bg-emerald-500 rounded-none"></span>
-                    </div>
-                </div>
-                <div>
-                    <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tracking-tight">Mosaicos Creativos</h1>
-                    <div class="flex items-center gap-1.5 mt-0.5">
-                        <span id="autosave-badge" class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                            <i data-lucide="cloud-check" class="w-3 h-3"></i>
-                            <span id="autosave-text">Autoguardado activo</span>
-                        </span>
-                    </div>
-                </div>
+  <!-- Toast de notificaciones -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 shadow-xl border border-slate-700 max-w-[92vw] text-center"></div>
+
+  <!-- Contenedor Principal -->
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 pt-4 space-y-4">
+
+    <!-- CABECERA Y BOTONES DE INICIO -->
+    <header class="bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3">
+          <!-- Ícono 4 teselas rectas -->
+          <div class="w-11 h-11 bg-slate-900 p-1.5 grid grid-cols-2 gap-1 shrink-0">
+            <div class="bg-rose-500"></div>
+            <div class="bg-amber-400"></div>
+            <div class="bg-sky-500"></div>
+            <div class="bg-emerald-500"></div>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Mosaicos Creativos</h1>
+              <span id="autosaveBadge" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-2 h-2 bg-emerald-500 inline-block"></span>
+                Autoguardado activo
+              </span>
             </div>
-
-            <!-- Título del Diseño Actual -->
-            <div class="flex-1 min-w-[190px] max-w-xs order-3 md:order-2 w-full md:w-auto">
-                <div class="relative flex items-center">
-                    <i data-lucide="edit-3" class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"></i>
-                    <input type="text" id="design-title" value="Mi Mosaico Creativo" maxlength="45" placeholder="Nombre del diseño..."
-                        class="w-full pl-9 pr-3 py-1.5 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl text-xs sm:text-sm font-bold text-slate-800 outline-none transition-all">
-                </div>
-            </div>
-
-            <!-- Botones Principales de Acción -->
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 order-2 md:order-3">
-                <button id="btn-archive-current" type="button" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-2.5 sm:px-3 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all" title="Guardar este diseño en el archivo de la app">
-                    <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
-                    <span>Guardar Diseño</span>
-                </button>
-
-                <button id="btn-open-archive" type="button" class="bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-950 px-2.5 sm:px-3 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all" title="Ver diseños archivados">
-                    <i data-lucide="folder-open" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Archivados</span>
-                    <span id="archive-count-pill" class="bg-slate-900 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
-                </button>
-
-                <button id="btn-open-order" type="button" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-2.5 sm:px-3 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all" title="Ver resumen de pedido y enviar por WhatsApp">
-                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-                    <span>Resumen Pedido</span>
-                </button>
-
-                <button id="btn-export-pdf" type="button" class="bg-rose-600 hover:bg-rose-700 active:scale-95 text-white px-2.5 sm:px-3 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all" title="Descargar PDF tamaño Carta">
-                    <i data-lucide="file-down" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">PDF Carta</span>
-                </button>
-            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Estudio de Diseño, Archivos y Pedidos</p>
+          </div>
         </div>
+
+        <!-- Nombre del diseño actual -->
+        <div class="flex items-center gap-2 bg-slate-100 border border-slate-300 px-3 py-2 lg:w-80">
+          <span class="text-slate-400 text-sm font-bold" title="Nombre del diseño">✎</span>
+          <input
+            id="designNameInput"
+            type="text"
+            value="Mi Mosaico Creativo"
+            placeholder="Nombre del diseño..."
+            class="bg-transparent w-full text-sm font-semibold text-slate-800 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <!-- Barra de Acciones Principales (5 botones completos y visibles) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mt-4 pt-4 border-t border-slate-200">
+        <button id="btnNew" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm transition">
+          <span>+</span>
+          <span>Nuevo</span>
+        </button>
+
+        <button id="btnSaveArchive" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+          <span>💾</span>
+          <span>Guardar Diseño</span>
+        </button>
+
+        <button id="btnOpenArchive" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm transition shadow-sm">
+          <span>📁</span>
+          <span>Archivados (<span id="archiveCount">0</span>)</span>
+        </button>
+
+        <button id="btnOrderSummary" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+          <span>📋</span>
+          <span>Resumen Pedido</span>
+        </button>
+
+        <button id="btnExportPdf" type="button" class="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-3 py-2.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+          <span>📄</span>
+          <span>PDF Carta</span>
+        </button>
+      </div>
     </header>
 
-    <!-- CONTENIDO PRINCIPAL -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- CUERPO PRINCIPAL: TABLERO + CONTROLES -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-        <!-- COLUMNA IZQUIERDA: TAMAÑO, HERRAMIENTAS Y RESPALDO JSON (3 cols) -->
-        <aside class="lg:col-span-3 flex flex-col gap-4 order-2 lg:order-1">
-            
-            <!-- Tamaño de Tablero y Conversión Bidireccional -->
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                <h2 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                    <i data-lucide="grid" class="w-4 h-4 text-indigo-600"></i>
-                    Tamaño del Tablero
-                </h2>
-                <div class="grid grid-cols-2 gap-2">
-                    <button id="btn-size-15" type="button" class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-indigo-600 bg-indigo-50 text-indigo-800 flex flex-col items-center transition-all">
-                        <span>15 × 15</span>
-                        <span class="text-[10px] font-semibold opacity-80">225 teselas</span>
-                    </button>
-                    <button id="btn-size-30" type="button" class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 flex flex-col items-center transition-all">
-                        <span>30 × 30</span>
-                        <span class="text-[10px] font-semibold opacity-80">900 teselas</span>
-                    </button>
-                </div>
-
-                <button id="btn-quick-convert" type="button" class="mt-2.5 w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all">
-                    <i data-lucide="scaling" class="w-4 h-4"></i>
-                    <span id="quick-convert-label">Convertir figura a 30 × 30</span>
-                </button>
-            </div>
-
-            <!-- Herramientas de Edición -->
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                <div class="flex items-center justify-between mb-2.5">
-                    <h2 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                        <i data-lucide="wrench" class="w-4 h-4 text-sky-600"></i>
-                        Herramientas
-                    </h2>
-                    <span id="active-tool-badge" class="text-[11px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200">
-                        Pincel
-                    </span>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 mb-3">
-                    <button type="button" data-tool="brush" class="tool-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 font-bold text-xs gap-1 transition-all">
-                        <i data-lucide="paintbrush" class="w-4 h-4"></i>
-                        <span>Pincel</span>
-                    </button>
-                    <button type="button" data-tool="bucket" class="tool-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 font-bold text-xs gap-1 transition-all">
-                        <i data-lucide="paint-bucket" class="w-4 h-4"></i>
-                        <span>Rellenar</span>
-                    </button>
-                    <button type="button" data-tool="eraser" class="tool-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 font-bold text-xs gap-1 transition-all">
-                        <i data-lucide="eraser" class="w-4 h-4"></i>
-                        <span>Borrador</span>
-                    </button>
-                    <button type="button" data-tool="eyedropper" class="tool-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 font-bold text-xs gap-1 transition-all">
-                        <i data-lucide="pipette" class="w-4 h-4"></i>
-                        <span>Cuentagotas</span>
-                    </button>
-                </div>
-
-                <!-- Deshacer / Rehacer / Limpiar -->
-                <div class="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-slate-100">
-                    <button id="btn-undo" type="button" disabled class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-[11px] flex flex-col items-center gap-0.5 transition-all" title="Deshacer (Ctrl+Z)">
-                        <i data-lucide="undo-2" class="w-4 h-4"></i>
-                        <span>Deshacer</span>
-                    </button>
-                    <button id="btn-redo" type="button" disabled class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-[11px] flex flex-col items-center gap-0.5 transition-all" title="Rehacer (Ctrl+Y)">
-                        <i data-lucide="redo-2" class="w-4 h-4"></i>
-                        <span>Rehacer</span>
-                    </button>
-                    <button id="btn-clear-board" type="button" class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] flex flex-col items-center gap-0.5 transition-all" title="Limpiar tablero">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        <span>Limpiar</span>
-                    </button>
-                </div>
-
-                <!-- Alternar visibilidad de cuadrícula -->
-                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-700">Líneas de cuadrícula</span>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" id="toggle-grid-lines" checked class="sr-only peer">
-                        <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
-                    </label>
-                </div>
-            </div>
-
-            <!-- Respaldo e Importación JSON con Versionado -->
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200">
-                <div class="flex items-center justify-between mb-1.5">
-                    <h2 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                        <i data-lucide="database-backup" class="w-4 h-4 text-amber-600"></i>
-                        Respaldos JSON
-                    </h2>
-                    <span id="next-version-badge" class="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
-                        Próx: v1
-                    </span>
-                </div>
-                <p class="text-[11px] text-slate-500 font-medium mb-3 leading-snug">
-                    Exporta tus diseños con un nombre de versión único o restaura un respaldo previo.
-                </p>
-                <div class="flex flex-col gap-2">
-                    <button id="btn-open-export-json" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-98 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>Exportar respaldo (.json)</span>
-                    </button>
-                    <label for="input-import-json" class="cursor-pointer w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-98 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all">
-                        <i data-lucide="upload" class="w-4 h-4"></i>
-                        <span>Importar respaldo (.json)</span>
-                    </label>
-                    <input type="file" id="input-import-json" accept=".json,application/json" class="hidden">
-                </div>
-            </div>
-        </aside>
-
-        <!-- COLUMNA CENTRAL: TABLERO DE MOSAICOS CON BORDES RECTOS (5 cols) -->
-        <section class="lg:col-span-5 flex flex-col gap-4 order-1 lg:order-2">
-            
-            <div class="bg-white rounded-2xl p-3 sm:p-5 shadow-md border border-slate-200 flex flex-col items-center">
-                <div class="w-full flex items-center justify-between mb-2.5">
-                    <span id="board-size-indicator" class="text-xs font-extrabold text-slate-700 bg-slate-100 px-3 py-1 rounded-lg border border-slate-200">
-                        Tablero: 15 × 15 (Bordes rectos)
-                    </span>
-                    <span class="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-                        <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-indigo-500"></i>
-                        Clic o arrastra
-                    </span>
-                </div>
-
-                <!-- Contenedor Cuadrado Responsivo del Tablero (Esquinas 100% rectas) -->
-                <div class="w-full max-w-[460px] aspect-square bg-slate-300 p-1.5 sm:p-2 rounded-none border-2 border-slate-400 shadow-inner">
-                    <div id="mosaic-board" class="w-full h-full grid rounded-none"></div>
-                </div>
-            </div>
-
-            <!-- Panel Rápido de Conteo y Acceso a Resumen de Pedido -->
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                <div class="flex items-center justify-between mb-2">
-                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
-                        <i data-lucide="calculator" class="w-4 h-4 text-emerald-600"></i>
-                        Conteo de Teselas Usadas
-                    </h2>
-                    <span id="tiles-counter-summary" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                        0 / 225 teselas
-                    </span>
-                </div>
-
-                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3 border border-slate-200">
-                    <div id="tiles-progress-bar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
-                </div>
-
-                <div id="live-color-counts" class="max-h-48 overflow-y-auto pr-1 space-y-1.5 mb-3">
-                    <div class="text-center py-5 text-slate-400 text-xs font-medium bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                        Pinta teselas en el tablero para ver el desglose exacto por color.
-                    </div>
-                </div>
-
-                <button id="btn-open-order-secondary" type="button" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                    <span>Abrir Resumen de Pedido / WhatsApp</span>
-                </button>
-            </div>
-        </section>
-
-        <!-- COLUMNA DERECHA: PALETA DE 38 COLORES + DISEÑOS ARCHIVADOS RÁPIDOS (4 cols) -->
-        <aside class="lg:col-span-4 flex flex-col gap-4 order-3">
-            
-            <!-- Paleta de 38 Colores -->
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                <div class="flex items-center justify-between mb-2.5">
-                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
-                        <i data-lucide="palette" class="w-4 h-4 text-rose-500"></i>
-                        Paleta de 38 Colores
-                    </h2>
-                    <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">38 tonos</span>
-                </div>
-
-                <!-- Visor de Color Activo -->
-                <div class="mb-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3">
-                    <div id="active-color-swatch" class="w-11 h-11 rounded-none tile-rect border border-slate-400 flex-shrink-0 shadow-sm" style="background-color: #E53935;"></div>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5">
-                            <span id="active-color-code" class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-900 text-white">#T01</span>
-                            <span id="active-color-family" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Primario</span>
-                        </div>
-                        <div id="active-color-name" class="text-sm font-extrabold text-slate-900 truncate mt-0.5">Rojo</div>
-                        <div id="active-color-hex" class="text-[10px] font-mono text-slate-400">#E53935</div>
-                    </div>
-                </div>
-
-                <!-- Filtros por Familia -->
-                <div id="palette-filter-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-2 mb-2.5 border-b border-slate-100">
-                    <button type="button" data-filter="all" class="filter-tab px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap bg-slate-900 text-white">Todos (38)</button>
-                    <button type="button" data-filter="Primario" class="filter-tab px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">Primarios</button>
-                    <button type="button" data-filter="Secundario" class="filter-tab px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">Secundarios</button>
-                    <button type="button" data-filter="Terciario" class="filter-tab px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">Terciarios</button>
-                    <button type="button" data-filter="Cálidos y Tierras" class="filter-tab px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">Tierras</button>
-                    <button type="button" data-filter="Fríos y Acuáticos" class="filter-tab px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">Acuáticos</button>
-                    <button type="button" data-filter="Pastel" class="filter-tab px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">Pasteles</button>
-                    <button type="button" data-filter="Neutros y Metálicos" class="filter-tab px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">Neutros/Metal</button>
-                </div>
-
-                <!-- Grilla de Swatches -->
-                <div id="palette-grid" class="grid grid-cols-6 sm:grid-cols-7 lg:grid-cols-6 gap-2 max-h-[340px] overflow-y-auto p-1"></div>
-            </div>
-
-            <!-- Vista Rápida de Diseños Archivados -->
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                <div class="flex items-center justify-between mb-2.5">
-                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
-                        <i data-lucide="folder-heart" class="w-4 h-4 text-amber-500"></i>
-                        Diseños Archivados
-                    </h2>
-                    <button id="btn-manage-archive-link" type="button" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline">
-                        Ver todos
-                    </button>
-                </div>
-                <div id="sidebar-archive-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
-            </div>
-
-        </aside>
-    </main>
-
-    <!-- ========================================================================
-         MODAL 1: EXPORTAR RESPALDO JSON CON NOMBRE DE VERSIÓN PERSONALIZABLE
-         ======================================================================== -->
-    <div id="export-json-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div class="p-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="p-2 bg-amber-500 text-slate-950 rounded-xl">
-                        <i data-lucide="file-json" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-extrabold text-slate-900">Exportar Respaldo (.json)</h3>
-                        <p class="text-[11px] font-semibold text-amber-900">Personaliza el nombre de versión para diferenciarlo</p>
-                    </div>
-                </div>
-                <button id="btn-close-export-json" type="button" class="p-1.5 rounded-lg hover:bg-amber-200/60 text-slate-600">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="p-5 space-y-4">
-                <div>
-                    <label for="export-version-filename" class="block text-xs font-extrabold text-slate-700 mb-1.5">
-                        Nombre de versión / archivo de respaldo:
-                    </label>
-                    <input type="text" id="export-version-filename" class="w-full px-3 py-2.5 bg-slate-50 focus:bg-white border-2 border-slate-300 focus:border-amber-500 rounded-xl text-sm font-bold text-slate-800 outline-none" placeholder="Ej: mosaicos-creativos-v1-2026-11-28_10-35.json">
-                    <p class="text-[11px] text-slate-500 mt-1.5">
-                        Archivo final: <strong id="export-preview-filename" class="font-mono text-slate-800">mosaicos-creativos-v1.json</strong>
-                    </p>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
-                    <div class="flex justify-between">
-                        <span>Diseño actual incluido:</span>
-                        <strong id="export-summary-current" class="text-slate-800 truncate max-w-[180px]">Mi Mosaico Creativo</strong>
-                    </div>
-                    <div class="flex justify-between">
-                        <span>Diseños archivados incluidos:</span>
-                        <strong id="export-summary-count" class="text-slate-800">0 diseños</strong>
-                    </div>
-                </div>
-
-                <div class="flex gap-2.5 pt-1">
-                    <button id="btn-cancel-export-json" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm">
-                        Cancelar
-                    </button>
-                    <button id="btn-confirm-export-json" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>Descargar .JSON</span>
-                    </button>
-                </div>
-            </div>
+      <!-- COLUMNA IZQUIERDA: TABLERO INTERACTIVO -->
+      <section class="lg:col-span-7 bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">
+              Tablero: <span id="boardDimensionLabel">15 × 15</span>
+              <span class="text-xs font-normal text-slate-500">(Bordes rectos 90°)</span>
+            </h2>
+            <p class="text-xs text-slate-500">Toca o arrastra sobre las teselas para pintar</p>
+          </div>
+          <div class="text-right">
+            <span class="inline-block bg-slate-900 text-white text-xs font-bold px-2.5 py-1">
+              <span id="usedTilesCount">0</span> / <span id="totalTilesCount">225</span> teselas
+            </span>
+          </div>
         </div>
+
+        <!-- Cuadrícula de Mosaico -->
+        <div class="bg-slate-100 p-2 sm:p-4 border border-slate-200">
+          <div id="mosaicBoard" class="mosaic-board show-grid"></div>
+        </div>
+
+        <!-- Barra rápida de herramientas bajo el tablero -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-tool="brush" class="tool-btn px-3 py-2 text-xs font-bold border transition bg-slate-900 text-white border-slate-900">🖌️ Pincel</button>
+            <button data-tool="fill" class="tool-btn px-3 py-2 text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">🪣 Rellenar</button>
+            <button data-tool="eraser" class="tool-btn px-3 py-2 text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">🧽 Borrador</button>
+            <button data-tool="picker" class="tool-btn px-3 py-2 text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">💉 Cuentagotas</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnUndo" type="button" disabled class="px-2.5 py-2 text-xs font-semibold border border-slate-300 bg-white text-slate-700 disabled:opacity-40 hover:bg-slate-50">↩ Deshacer</button>
+            <button id="btnRedo" type="button" disabled class="px-2.5 py-2 text-xs font-semibold border border-slate-300 bg-white text-slate-700 disabled:opacity-40 hover:bg-slate-50">↪ Rehacer</button>
+            <button id="btnClearBoard" type="button" class="px-2.5 py-2 text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">Limpiar</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+          <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <input id="toggleGridLines" type="checkbox" checked class="w-4 h-4 accent-slate-900">
+            <span>Mostrar líneas de cuadrícula</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500">Color activo:</span>
+            <span id="activeColorBox" class="w-5 h-5 border border-slate-400 inline-block swatch-rect" style="background-color: #D32F2F;"></span>
+            <span id="activeColorName" class="font-bold text-slate-800">Rojo Carmesí</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: TAMAÑO, PALETA, ACCESORIOS Y RESPALDOS -->
+      <aside class="lg:col-span-5 space-y-4">
+
+        <!-- 1. TAMAÑO Y CONVERSIÓN BIDIRECCIONAL -->
+        <div class="bg-white border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">Tamaño del Tablero</h3>
+            <span class="text-xs font-semibold text-slate-500">Conversión inteligente</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnSize15" type="button" class="px-3 py-2.5 text-xs sm:text-sm font-bold border transition bg-slate-900 text-white border-slate-900">
+              15 × 15 <span class="block text-[11px] font-normal opacity-80">225 teselas</span>
+            </button>
+            <button id="btnSize30" type="button" class="px-3 py-2.5 text-xs sm:text-sm font-bold border transition bg-white text-slate-800 border-slate-300 hover:bg-slate-50">
+              30 × 30 <span class="block text-[11px] font-normal text-slate-500">900 teselas</span>
+            </button>
+          </div>
+          <button id="btnConvertBoard" type="button" class="w-full py-2 px-3 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition">
+            🔄 Convertir figura actual a 30 × 30
+          </button>
+        </div>
+
+        <!-- 2. PALETA DE 38 COLORES -->
+        <div class="bg-white border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">🎨 Paleta de 38 Colores</h3>
+            <span class="text-xs font-semibold text-slate-500">38 tonos</span>
+          </div>
+          <div id="paletteGrid" class="grid grid-cols-7 sm:grid-cols-8 gap-1.5"></div>
+        </div>
+
+        <!-- 3. ACCESORIOS SUGERIDOS -->
+        <div class="bg-white border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">🛠️ Accesorios Sugeridos</h3>
+            <span id="accessoriesCountBadge" class="text-xs font-bold px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200">0 selec.</span>
+          </div>
+          <p class="text-xs text-slate-500">Complementa tu proyecto; se incluirán en el Resumen de Pedido, WhatsApp y PDF.</p>
+          <div id="accessoriesList" class="space-y-2"></div>
+        </div>
+
+        <!-- 4. RESPALDOS JSON VERSIONADOS -->
+        <div class="bg-white border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">🗄️ Respaldos JSON</h3>
+            <span id="nextVersionBadge" class="text-xs font-bold px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300">Próx: v1</span>
+          </div>
+          <p class="text-xs text-slate-500">Exporta tus diseños archivados con nombre de versión único o restaura un respaldo previo (compatible con versiones anteriores).</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button id="btnExportJson" type="button" class="w-full py-2.5 px-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm transition">
+              ⬇ Exportar respaldo (.json)
+            </button>
+            <label class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm text-center cursor-pointer transition block">
+              ⬆ Importar respaldo (.json)
+              <input id="inputImportJson" type="file" accept=".json,application/json,text/plain" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+      </aside>
     </div>
 
-    <!-- ========================================================================
-         MODAL 2: GESTOR COMPLETO DE DISEÑOS ARCHIVADOS
-         ======================================================================== -->
-    <div id="archive-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2 bg-amber-400 text-slate-950 rounded-xl">
-                        <i data-lucide="folder-heart" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-lg font-extrabold text-slate-900">Archivo de Diseños Guardados</h2>
-                        <p class="text-xs text-slate-500 font-medium">Carga, duplica o elimina tus mosaicos guardados localmente</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button id="btn-modal-open-export" type="button" class="py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs flex items-center gap-1.5">
-                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                        <span>Exportar .JSON</span>
-                    </button>
-                    <label for="input-import-json" class="cursor-pointer py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs flex items-center gap-1.5">
-                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                        <span>Importar .JSON</span>
-                    </label>
-                    <button id="btn-close-archive-modal" type="button" class="p-2 rounded-xl hover:bg-slate-200 text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-            </div>
+    <!-- DESGLOSE DE CONTEO DE TESELAS EN VIVO -->
+    <section class="bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📊 Conteo de Teselas por Color</h3>
+        <span class="text-xs text-slate-500">Actualización automática</span>
+      </div>
+      <div id="colorBreakdownContainer" class="text-xs text-slate-500">
+        Aún no hay teselas pintadas en el tablero.
+      </div>
+    </section>
 
-            <div id="archive-modal-grid" class="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 flex-1"></div>
+  </div>
+
+  <!-- MODAL 1: MIS DISEÑOS ARCHIVADOS -->
+  <div id="archiveModal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white border border-slate-300 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">📁 Mis Diseños Archivados</h3>
+          <p class="text-xs text-slate-500">Selecciona "Abrir / Cargar" para llevar un diseño al tablero</p>
         </div>
+        <button id="closeArchiveModal" type="button" class="w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-lg">✕</button>
+      </div>
+      <div id="archiveGrid" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 flex-1"></div>
     </div>
+  </div>
 
-    <!-- ========================================================================
-         MODAL 3: RESUMEN DE PEDIDO Y ENVÍO POR WHATSAPP
-         ======================================================================== -->
-    <div id="order-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div class="p-4 sm:p-5 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2 bg-indigo-600 text-white rounded-xl">
-                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-lg font-extrabold text-slate-900">Resumen de Pedido de Teselas</h2>
-                        <p class="text-xs font-medium text-indigo-700">Desglose exacto por color y envío directo por WhatsApp</p>
-                    </div>
-                </div>
-                <button id="btn-close-order-modal" type="button" class="p-2 rounded-xl hover:bg-indigo-100 text-slate-600">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
+  <!-- MODAL 2: EXPORTAR RESPALDO JSON CON NOMBRE DE VERSIÓN -->
+  <div id="exportJsonModal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-300 shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-slate-900">⬇ Exportar Respaldo JSON</h3>
+        <button id="closeExportJsonModal" type="button" class="text-slate-500 hover:text-slate-900 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label for="jsonVersionFilenameInput" class="block text-xs font-bold text-slate-700 uppercase">Nombre del archivo / versión</label>
+        <input
+          id="jsonVersionFilenameInput"
+          type="text"
+          class="w-full border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900"
+        />
+        <p class="text-xs text-slate-500">Se descargará con extensión <code class="bg-slate-100 px-1">.json</code> e incluirá todos tus diseños archivados (y el diseño actual si aún no lo archivas).</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelExportJson" type="button" class="px-4 py-2 text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50">Cancelar</button>
+        <button id="confirmExportJson" type="button" class="px-4 py-2 text-xs font-bold bg-amber-400 hover:bg-amber-500 text-slate-950">Descargar .json</button>
+      </div>
+    </div>
+  </div>
 
-            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
-                <!-- Vista previa + Datos opcionales de WhatsApp -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <div class="md:col-span-4 flex flex-col items-center justify-center">
-                        <div class="w-32 h-32 sm:w-36 sm:h-36 bg-white p-1.5 rounded-none border-2 border-slate-300 shadow-sm">
-                            <img id="order-preview-img" src="" alt="Vista previa del mosaico" class="w-full h-full object-contain rounded-none">
-                        </div>
-                        <span id="order-grid-info" class="mt-2 text-xs font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full">
-                            15 × 15 • 0 teselas
-                        </span>
-                    </div>
+  <!-- MODAL 3: CONVERSIÓN DE TAMAÑO 15x15 <-> 30x30 -->
+  <div id="resizeModal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-300 shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 id="resizeModalTitle" class="text-base font-extrabold text-slate-900">Cambiar Tamaño del Tablero</h3>
+        <button id="closeResizeModal" type="button" class="text-slate-500 hover:text-slate-900 font-bold text-lg">✕</button>
+      </div>
+      <p id="resizeModalDesc" class="text-sm text-slate-600"></p>
+      <div class="space-y-2">
+        <button id="btnResizeConvert" type="button" class="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm text-left">
+          🔄 Convertir y conservar el dibujo actual
+        </button>
+        <button id="btnResizeBlank" type="button" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-xs sm:text-sm text-left border border-slate-300">
+          📄 Iniciar nuevo tablero en blanco
+        </button>
+      </div>
+    </div>
+  </div>
 
-                    <div class="md:col-span-8 space-y-3">
-                        <div>
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Diseño</span>
-                            <h3 id="order-design-title" class="text-base font-extrabold text-slate-900">Mi Mosaico Creativo</h3>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label for="order-whatsapp-phone" class="block text-xs font-bold text-slate-700 mb-1">
-                                    Teléfono WhatsApp destino (opcional)
-                                </label>
-                                <input type="tel" id="order-whatsapp-phone" placeholder="Ej: 56912345678"
-                                    class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-emerald-500 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 outline-none">
-                            </div>
-                            <div>
-                                <label for="order-customer-note" class="block text-xs font-bold text-slate-700 mb-1">
-                                    Cliente / Nota del pedido (opcional)
-                                </label>
-                                <input type="text" id="order-customer-note" placeholder="Ej: Pedido taller / Nombre"
-                                    class="w-full px-3 py-2 bg-white border border-slate-300 focus:border-indigo-500 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 outline-none">
-                            </div>
-                        </div>
-
-                        <p class="text-[11px] text-slate-500 leading-snug">
-                            Al pulsar <strong>Enviar por WhatsApp</strong>, se abrirá la aplicación y además se copiará automáticamente el detalle completo al portapapeles como respaldo.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Tabla de Desglose de Teselas por Color -->
-                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                    <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Desglose de Teselas por Color</span>
-                        <span id="order-total-badge" class="text-xs font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-md">
-                            Total: 0 teselas
-                        </span>
-                    </div>
-                    <div class="overflow-x-auto max-h-60">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase">
-                                    <th class="py-2 px-3">Código</th>
-                                    <th class="py-2 px-3">Color</th>
-                                    <th class="py-2 px-3 hidden sm:table-cell">Familia</th>
-                                    <th class="py-2 px-3 text-right">Cantidad</th>
-                                    <th class="py-2 px-3 text-right">%</th>
-                                </tr>
-                            </thead>
-                            <tbody id="order-table-body" class="divide-y divide-slate-100 text-xs font-bold text-slate-700"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Botones de Acción del Resumen de Pedido -->
-            <div class="p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <a id="btn-send-whatsapp" href="whatsapp://send" class="py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
-                    <i data-lucide="message-circle" class="w-4 h-4"></i>
-                    <span>Enviar por WhatsApp</span>
-                </a>
-                <button id="btn-copy-order-text" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
-                    <i data-lucide="copy" class="w-4 h-4"></i>
-                    <span>Copiar Texto</span>
-                </button>
-                <button id="btn-order-export-pdf" type="button" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
-                    <i data-lucide="file-down" class="w-4 h-4"></i>
-                    <span>Exportar PDF Carta</span>
-                </button>
-            </div>
+  <!-- MODAL 4: RESUMEN DE PEDIDO Y WHATSAPP -->
+  <div id="orderModal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white border border-slate-300 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">📋 Resumen de Pedido</h3>
+          <p class="text-xs text-slate-500">Detalle de teselas, colores y accesorios sugeridos</p>
         </div>
-    </div>
+        <button id="closeOrderModal" type="button" class="w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-lg">✕</button>
+      </div>
 
-    <!-- ========================================================================
-         MODAL 4: ELECCIÓN AL CAMBIAR TAMAÑO CON DIBUJO ACTIVO
-         ======================================================================== -->
-    <div id="size-choice-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 text-center">
-            <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 mx-auto mb-3 flex items-center justify-center">
-                <i data-lucide="scaling" class="w-6 h-6"></i>
-            </div>
-            <h3 id="size-choice-heading" class="text-lg font-extrabold text-slate-900 mb-1.5">Cambiar a 30 × 30</h3>
-            <p id="size-choice-desc" class="text-xs sm:text-sm text-slate-600 mb-5">
-                Tienes un diseño activo en el tablero. ¿Cómo deseas continuar?
-            </p>
-            <div class="flex flex-col gap-2">
-                <button id="btn-choice-convert" type="button" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm">
-                    <i data-lucide="wand-2" class="w-4 h-4"></i>
-                    <span id="btn-choice-convert-text">Convertir figura</span>
-                </button>
-                <button id="btn-choice-blank" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
-                    <i data-lucide="file-plus" class="w-4 h-4"></i>
-                    <span id="btn-choice-blank-text">Empezar lienzo en blanco</span>
-                </button>
-                <button id="btn-choice-cancel" type="button" class="py-2 text-xs font-bold text-slate-400 hover:text-slate-600">
-                    Cancelar
-                </button>
-            </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div id="orderSummaryHtml" class="space-y-3 text-sm"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Teléfono WhatsApp destino (opcional)</label>
+            <input id="whatsappPhoneInput" type="tel" placeholder="Ej: 56912345678" class="w-full border border-slate-300 px-3 py-2 text-xs font-medium" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nota o comentario adicional</label>
+            <input id="orderNotesInput" type="text" placeholder="Ej: Entrega para terraza..." class="w-full border border-slate-300 px-3 py-2 text-xs font-medium" />
+          </div>
         </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
+        <button id="btnCopyOrderText" type="button" class="px-3.5 py-2 text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 text-slate-800">
+          📋 Copiar texto
+        </button>
+        <button id="btnOrderPdf" type="button" class="px-3.5 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">
+          📄 Descargar PDF Carta
+        </button>
+        <button id="btnSendWhatsApp" type="button" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+          💬 Enviar por WhatsApp
+        </button>
+      </div>
     </div>
+  </div>
 
-    <!-- ========================================================================
-         MODAL 5: CONFIRMACIÓN PERSONALIZADA (SIN alert() NI confirm())
-         ======================================================================== -->
-    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
-            <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 mx-auto mb-3 flex items-center justify-center">
-                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-            </div>
-            <h3 id="confirm-modal-title" class="text-lg font-extrabold text-slate-900 mb-1.5">¿Confirmar acción?</h3>
-            <p id="confirm-modal-msg" class="text-xs sm:text-sm text-slate-600 mb-5">Esta acción modificará tu tablero actual.</p>
-            <div class="flex gap-2.5">
-                <button id="btn-confirm-no" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm">
-                    Cancelar
-                </button>
-                <button id="btn-confirm-yes" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm">
-                    Sí, continuar
-                </button>
-            </div>
-        </div>
-    </div>
+  <script>
+    // =========================================================================
+    // 1. DATOS MAESTROS: PALETA DE 38 COLORES Y ACCESORIOS SUGERIDOS
+    // =========================================================================
+    const PALETTE_38 = [
+      { name: "Blanco Nieve", hex: "#FFFFFF" },
+      { name: "Marfil Crema", hex: "#FFF8E7" },
+      { name: "Arena Suave", hex: "#F3E5AB" },
+      { name: "Amarillo Sol", hex: "#FDD835" },
+      { name: "Amarillo Oro", hex: "#FFB300" },
+      { name: "Naranja Mandarina", hex: "#FB8C00" },
+      { name: "Naranja Terracota", hex: "#E65100" },
+      { name: "Salmón Coral", hex: "#FF8A65" },
+      { name: "Rojo Carmesí", hex: "#D32F2F" },
+      { name: "Rojo Burdeos", hex: "#8E0000" },
+      { name: "Rosa Pastel", hex: "#F8BBD0" },
+      { name: "Rosa Fucsia", hex: "#D81B60" },
+      { name: "Magenta Intenso", hex: "#AD1457" },
+      { name: "Lila Lavanda", hex: "#CE93D8" },
+      { name: "Violeta Real", hex: "#7B1FA2" },
+      { name: "Morado Profundo", hex: "#4A148C" },
+      { name: "Celeste Cielo", hex: "#81D4FA" },
+      { name: "Azul Turquesa", hex: "#00ACC1" },
+      { name: "Azul Cerúleo", hex: "#0288D1" },
+      { name: "Azul Cobalto", hex: "#1565C0" },
+      { name: "Azul Marino", hex: "#0D2B52" },
+      { name: "Verde Menta", hex: "#A5D6A7" },
+      { name: "Verde Lima", hex: "#7CB342" },
+      { name: "Verde Esmeralda", hex: "#2E7D32" },
+      { name: "Verde Bosque", hex: "#1B5E20" },
+      { name: "Verde Oliva", hex: "#6D7B2E" },
+      { name: "Agua Marina", hex: "#4DB6AC" },
+      { name: "Petróleo Oscuro", hex: "#004D40" },
+      { name: "Ocre Tierra", hex: "#C6842B" },
+      { name: "Café Canela", hex: "#8D6E63" },
+      { name: "Café Chocolate", hex: "#4E342E" },
+      { name: "Beige Piedra", hex: "#D7CCC8" },
+      { name: "Gris Perla", hex: "#E0E0E0" },
+      { name: "Gris Plata", hex: "#BDBDBD" },
+      { name: "Gris Acero", hex: "#757575" },
+      { name: "Gris Grafito", hex: "#424242" },
+      { name: "Negro Carbón", hex: "#18181B" },
+      { name: "Dorado Ocre", hex: "#D4AF37" }
+    ];
 
-    <!-- NOTIFICACIÓN TOAST FLOTANTE -->
-    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
-        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 font-bold text-xs sm:text-sm border border-slate-700">
-            <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-            <span id="toast-msg">Listo</span>
-        </div>
-    </div>
+    const SUGGESTED_ACCESSORIES = [
+      { id: "marco", name: "Marco a Medida (Madera / Aluminio)", desc: "Ajustado al formato 15×15 o 30×30", unit: "unid." },
+      { id: "pegamento", name: "Adhesivo / Pegamento para Mosaico", desc: "Frasco de alta adherencia interior/exterior", unit: "frasco" },
+      { id: "fragua", name: "Fragua / Sellador de Juntas", desc: "Acabado limpio entre teselas rectas", unit: "bolsa" },
+      { id: "base", name: "Base / Soporte Rígido de Montaje", desc: "Tablero guía listo para pegar y colgar", unit: "unid." },
+      { id: "kit", name: "Kit de Colocación (Espátula + Esponja)", desc: "Herramientas básicas para fraguado", unit: "kit" }
+    ];
 
-    <script>
-        /**
-         * ============================================================================
-         * PALETA DE 38 COLORES DE MOSAICOS CON CÓDIGOS Y FAMILIAS
-         * ============================================================================
-         */
-        const COLOR_PALETTE = [
-            // Primarios (3)
-            { code: '#T01', id: 'rojo', name: 'Rojo', family: 'Primario', badge: 'bg-rose-100 text-rose-800', hex: '#E53935' },
-            { code: '#T02', id: 'amarillo', name: 'Amarillo', family: 'Primario', badge: 'bg-amber-100 text-amber-800', hex: '#FDD835' },
-            { code: '#T03', id: 'azul', name: 'Azul', family: 'Primario', badge: 'bg-blue-100 text-blue-800', hex: '#1E88E5' },
+    const STORAGE_KEYS = {
+      CURRENT: "mosaicos_creativos_current_v3",
+      ARCHIVE: "mosaicos_creativos_archive_v3",
+      VERSION_COUNTER: "mosaicos_creativos_version_counter_v3"
+    };
 
-            // Secundarios (3)
-            { code: '#T04', id: 'naranja', name: 'Naranja', family: 'Secundario', badge: 'bg-orange-100 text-orange-800', hex: '#FB8C00' },
-            { code: '#T05', id: 'verde', name: 'Verde', family: 'Secundario', badge: 'bg-emerald-100 text-emerald-800', hex: '#43A047' },
-            { code: '#T06', id: 'violeta', name: 'Violeta', family: 'Secundario', badge: 'bg-purple-100 text-purple-800', hex: '#8E24AA' },
+    // =========================================================================
+    // 2. ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    let state = {
+      designName: "Mi Mosaico Creativo",
+      size: 15,
+      tiles: Array(225).fill(null),
+      activeColor: "#D32F2F",
+      tool: "brush",
+      showGrid: true,
+      accessories: {}, // { id: qty }
+      archive: [],
+      versionCounter: 1,
+      undoStack: [],
+      redoStack: [],
+      isPainting: false,
+      pendingTargetSize: null
+    };
 
-            // Terciarios (6)
-            { code: '#T07', id: 'rojo-naranja', name: 'Rojo-Naranja', family: 'Terciario', badge: 'bg-orange-100 text-orange-900', hex: '#F4511E' },
-            { code: '#T08', id: 'amarillo-naranja', name: 'Amarillo-Naranja', family: 'Terciario', badge: 'bg-amber-100 text-amber-900', hex: '#FFB300' },
-            { code: '#T09', id: 'amarillo-verde', name: 'Amarillo-Verde', family: 'Terciario', badge: 'bg-lime-100 text-lime-900', hex: '#9CCC65' },
-            { code: '#T10', id: 'azul-verde', name: 'Azul-Verde (Turquesa)', family: 'Terciario', badge: 'bg-teal-100 text-teal-900', hex: '#00ACC1' },
-            { code: '#T11', id: 'azul-violeta', name: 'Azul-Violeta (Índigo)', family: 'Terciario', badge: 'bg-indigo-100 text-indigo-900', hex: '#5E35B1' },
-            { code: '#T12', id: 'rojo-violeta', name: 'Rojo-Violeta (Magenta)', family: 'Terciario', badge: 'bg-pink-100 text-pink-900', hex: '#D81B60' },
+    // =========================================================================
+    // 3. UTILIDADES Y PERSISTENCIA
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add("hidden"), 3400);
+    }
 
-            // Cálidos y Tierras (9)
-            { code: '#T13', id: 'fucsia', name: 'Fucsia', family: 'Cálidos y Tierras', badge: 'bg-pink-100 text-pink-800', hex: '#EC407A' },
-            { code: '#T14', id: 'coral', name: 'Coral', family: 'Cálidos y Tierras', badge: 'bg-rose-100 text-rose-800', hex: '#FF7043' },
-            { code: '#T15', id: 'rojo-carmesi', name: 'Rojo Carmesí', family: 'Cálidos y Tierras', badge: 'bg-red-100 text-red-900', hex: '#8E0000' },
-            { code: '#T16', id: 'terracota', name: 'Terracota', family: 'Cálidos y Tierras', badge: 'bg-orange-100 text-orange-900', hex: '#BF360C' },
-            { code: '#T17', id: 'ocre-mostaza', name: 'Ocre / Mostaza', family: 'Cálidos y Tierras', badge: 'bg-yellow-100 text-yellow-900', hex: '#D4A017' },
-            { code: '#T18', id: 'cafe-chocolate', name: 'Café Chocolate', family: 'Cálidos y Tierras', badge: 'bg-amber-100 text-amber-900', hex: '#5D4037' },
-            { code: '#T19', id: 'arena-beige', name: 'Arena / Beige', family: 'Cálidos y Tierras', badge: 'bg-stone-200 text-stone-800', hex: '#D7CCC8' },
-            { code: '#T20', id: 'verde-oliva', name: 'Verde Oliva', family: 'Cálidos y Tierras', badge: 'bg-lime-100 text-lime-900', hex: '#689F38' },
-            { code: '#T21', id: 'morado-ciruela', name: 'Morado Ciruela', family: 'Cálidos y Tierras', badge: 'bg-purple-100 text-purple-900', hex: '#4A148C' },
+    function getColorName(hex) {
+      if (!hex) return "Vacío";
+      const found = PALETTE_38.find(c => c.hex.toUpperCase() === hex.toUpperCase());
+      return found ? found.name : hex.toUpperCase();
+    }
 
-            // Fríos y Acuáticos (5)
-            { code: '#T22', id: 'azul-marino', name: 'Azul Marino', family: 'Fríos y Acuáticos', badge: 'bg-blue-100 text-blue-900', hex: '#0D47A1' },
-            { code: '#T23', id: 'verde-bosque', name: 'Verde Bosque', family: 'Fríos y Acuáticos', badge: 'bg-emerald-100 text-emerald-900', hex: '#1B5E20' },
-            { code: '#T24', id: 'azul-cobalto', name: 'Azul Cobalto', family: 'Fríos y Acuáticos', badge: 'bg-sky-100 text-sky-900', hex: '#0277BD' },
-            { code: '#T25', id: 'verde-esmeralda', name: 'Verde Esmeralda', family: 'Fríos y Acuáticos', badge: 'bg-teal-100 text-teal-900', hex: '#00897B' },
-            { code: '#T26', id: 'aguamarina', name: 'Aguamarina', family: 'Fríos y Acuáticos', badge: 'bg-cyan-100 text-cyan-900', hex: '#4DD0E1' },
-
-            // Pasteles (6)
-            { code: '#T27', id: 'rosa-pastel', name: 'Rosa Pastel', family: 'Pastel', badge: 'bg-pink-100 text-pink-800', hex: '#F8BBD0' },
-            { code: '#T28', id: 'durazno', name: 'Durazno', family: 'Pastel', badge: 'bg-orange-100 text-orange-800', hex: '#FFCCBC' },
-            { code: '#T29', id: 'amarillo-limon', name: 'Amarillo Limón', family: 'Pastel', badge: 'bg-yellow-100 text-yellow-800', hex: '#FFF59D' },
-            { code: '#T30', id: 'verde-menta', name: 'Verde Menta', family: 'Pastel', badge: 'bg-emerald-100 text-emerald-800', hex: '#A5D6A7' },
-            { code: '#T31', id: 'celeste-cielo', name: 'Celeste Cielo', family: 'Pastel', badge: 'bg-sky-100 text-sky-800', hex: '#81D4FA' },
-            { code: '#T32', id: 'lavanda', name: 'Lavanda', family: 'Pastel', badge: 'bg-indigo-100 text-indigo-800', hex: '#C5CAE9' },
-
-            // Neutros y Metálicos (6)
-            { code: '#T33', id: 'blanco', name: 'Blanco Nieve (Vacío)', family: 'Neutros y Metálicos', badge: 'bg-slate-200 text-slate-800', hex: '#FFFFFF' },
-            { code: '#T34', id: 'gris-perla', name: 'Gris Perla', family: 'Neutros y Metálicos', badge: 'bg-slate-200 text-slate-800', hex: '#CFD8DC' },
-            { code: '#T35', id: 'gris-pizarra', name: 'Gris Pizarra', family: 'Neutros y Metálicos', badge: 'bg-slate-300 text-slate-900', hex: '#546E7A' },
-            { code: '#T36', id: 'negro-obsidiana', name: 'Negro Obsidiana', family: 'Neutros y Metálicos', badge: 'bg-slate-800 text-white', hex: '#212121' },
-            { code: '#T37', id: 'oro-brillante', name: 'Oro Brillante', family: 'Neutros y Metálicos', badge: 'bg-amber-200 text-amber-950', hex: '#D4AF37', metallic: true },
-            { code: '#T38', id: 'plata-espejo', name: 'Plata Espejo', family: 'Neutros y Metálicos', badge: 'bg-slate-200 text-slate-900', hex: '#B0BEC5', metallic: true }
-        ];
-
-        const EMPTY_HEX = '#FFFFFF';
-        const METALLIC_SET = new Set(['#D4AF37', '#B0BEC5']);
-        const STORAGE_KEYS = {
-            SESSION: 'mc_session_state_v2',
-            ARCHIVE: 'mc_archived_designs_v2',
-            VERSION_SEQ: 'mc_backup_version_seq_v2'
+    function saveToLocalStorage() {
+      try {
+        const currentPayload = {
+          designName: state.designName,
+          size: state.size,
+          tiles: state.tiles,
+          activeColor: state.activeColor,
+          showGrid: state.showGrid,
+          accessories: state.accessories
         };
+        localStorage.setItem(STORAGE_KEYS.CURRENT, JSON.stringify(currentPayload));
+        localStorage.setItem(STORAGE_KEYS.ARCHIVE, JSON.stringify(state.archive));
+        localStorage.setItem(STORAGE_KEYS.VERSION_COUNTER, String(state.versionCounter));
+      } catch (e) {
+        console.warn("No se pudo guardar en localStorage:", e);
+      }
+    }
 
-        /**
-         * ============================================================================
-         * ESTADO GLOBAL DE LA APLICACIÓN
-         * ============================================================================
-         */
-        let state = {
-            gridSize: 15,
-            gridData: new Array(225).fill(EMPTY_HEX),
-            selectedColor: COLOR_PALETTE[0],
-            paletteFilter: 'all',
-            currentTool: 'brush',
-            showGridLines: true,
-            isDrawing: false,
-            strokeDirty: false,
-            history: [],
-            redoStack: [],
-            backupVersionCounter: 1,
-            pendingTargetSize: null
-        };
-
-        function refreshIcons() {
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                window.lucide.createIcons();
-            }
+    function loadFromLocalStorage() {
+      try {
+        const savedArchive = localStorage.getItem(STORAGE_KEYS.ARCHIVE);
+        if (savedArchive) {
+          const parsed = JSON.parse(savedArchive);
+          if (Array.isArray(parsed)) state.archive = parsed;
         }
+        const savedCounter = localStorage.getItem(STORAGE_KEYS.VERSION_COUNTER);
+        if (savedCounter && !isNaN(parseInt(savedCounter, 10))) {
+          state.versionCounter = Math.max(1, parseInt(savedCounter, 10));
+        }
+        const savedCurrent = localStorage.getItem(STORAGE_KEYS.CURRENT);
+        if (savedCurrent) {
+          const curr = JSON.parse(savedCurrent);
+          if (curr && (curr.size === 15 || curr.size === 30) && Array.isArray(curr.tiles)) {
+            state.size = curr.size;
+            state.tiles = normalizeTilesArray(curr.tiles, curr.size);
+            if (curr.designName) state.designName = curr.designName;
+            if (curr.activeColor) state.activeColor = curr.activeColor;
+            if (typeof curr.showGrid === "boolean") state.showGrid = curr.showGrid;
+            if (curr.accessories && typeof curr.accessories === "object") state.accessories = curr.accessories;
+          }
+        }
+      } catch (e) {
+        console.warn("Error leyendo localStorage:", e);
+      }
+    }
 
-        /**
-         * ============================================================================
-         * INICIALIZACIÓN Y PERSISTENCIA AUTOMÁTICA EN LOCALSTORAGE
-         * ============================================================================
-         */
-        document.addEventListener('DOMContentLoaded', () => {
-            restoreFromLocalStorage();
-            renderPalette();
-            updateSizeUI();
-            renderBoard();
-            updateColorCountsUI();
-            renderArchiveLists();
-            setupAllEvents();
-            refreshIcons();
-            saveSessionToLocalStorage('Autoguardado activo');
+    function normalizeTilesArray(rawTiles, size) {
+      const expected = size * size;
+      let flat = [];
+      if (Array.isArray(rawTiles)) {
+        if (rawTiles.length > 0 && Array.isArray(rawTiles[0])) {
+          // Matriz 2D -> aplanar
+          for (let r = 0; r < rawTiles.length; r++) {
+            if (Array.isArray(rawTiles[r])) {
+              for (let c = 0; c < rawTiles[r].length; c++) {
+                flat.push(rawTiles[r][c]);
+              }
+            }
+          }
+        } else {
+          flat = rawTiles.slice();
+        }
+      }
+      const out = Array(expected).fill(null);
+      for (let i = 0; i < Math.min(expected, flat.length); i++) {
+        const cell = flat[i];
+        if (!cell) {
+          out[i] = null;
+        } else if (typeof cell === "string") {
+          const trimmed = cell.trim();
+          if (trimmed === "" || trimmed.toLowerCase() === "transparent" || trimmed.toLowerCase() === "none" || trimmed.toLowerCase() === "empty") {
+            out[i] = null;
+          } else if (trimmed.startsWith("#")) {
+            out[i] = trimmed.toUpperCase();
+          } else {
+            const byName = PALETTE_38.find(p => p.name.toLowerCase() === trimmed.toLowerCase());
+            out[i] = byName ? byName.hex : null;
+          }
+        } else if (typeof cell === "object") {
+          const cVal = cell.color || cell.hex || cell.fill || cell.value || null;
+          out[i] = typeof cVal === "string" && cVal.startsWith("#") ? cVal.toUpperCase() : null;
+        }
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO DE TABLERO, PALETA, ACCESORIOS Y CONTEOS
+    // =========================================================================
+    function renderBoard() {
+      const board = document.getElementById("mosaicBoard");
+      board.style.gridTemplateColumns = `repeat(${state.size}, minmax(0, 1fr))`;
+      board.style.gridTemplateRows = `repeat(${state.size}, minmax(0, 1fr))`;
+      board.classList.toggle("show-grid", state.showGrid);
+
+      board.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      const total = state.size * state.size;
+
+      for (let i = 0; i < total; i++) {
+        const div = document.createElement("div");
+        div.className = "tile-cell";
+        div.dataset.index = i;
+        div.style.backgroundColor = state.tiles[i] || "#FFFFFF";
+        frag.appendChild(div);
+      }
+      board.appendChild(frag);
+
+      document.getElementById("boardDimensionLabel").textContent = `${state.size} × ${state.size}`;
+      document.getElementById("totalTilesCount").textContent = total;
+      updateSizeButtonsUI();
+      updateStatsUI();
+    }
+
+    function updateTileVisual(index) {
+      const board = document.getElementById("mosaicBoard");
+      const cell = board.children[index];
+      if (cell) {
+        cell.style.backgroundColor = state.tiles[index] || "#FFFFFF";
+      }
+    }
+
+    function updateSizeButtonsUI() {
+      const btn15 = document.getElementById("btnSize15");
+      const btn30 = document.getElementById("btnSize30");
+      const btnConvert = document.getElementById("btnConvertBoard");
+
+      if (state.size === 15) {
+        btn15.className = "px-3 py-2.5 text-xs sm:text-sm font-bold border transition bg-slate-900 text-white border-slate-900";
+        btn30.className = "px-3 py-2.5 text-xs sm:text-sm font-bold border transition bg-white text-slate-800 border-slate-300 hover:bg-slate-50";
+        btnConvert.textContent = "🔄 Convertir figura actual a 30 × 30";
+      } else {
+        btn30.className = "px-3 py-2.5 text-xs sm:text-sm font-bold border transition bg-slate-900 text-white border-slate-900";
+        btn15.className = "px-3 py-2.5 text-xs sm:text-sm font-bold border transition bg-white text-slate-800 border-slate-300 hover:bg-slate-50";
+        btnConvert.textContent = "🔄 Condensar figura actual a 15 × 15";
+      }
+    }
+
+    function updateStatsUI() {
+      const counts = {};
+      let used = 0;
+      for (const hex of state.tiles) {
+        if (hex) {
+          used++;
+          counts[hex] = (counts[hex] || 0) + 1;
+        }
+      }
+      document.getElementById("usedTilesCount").textContent = used;
+      document.getElementById("archiveCount").textContent = state.archive.length;
+      document.getElementById("nextVersionBadge").textContent = `Próx: v${state.versionCounter}`;
+      document.getElementById("btnUndo").disabled = state.undoStack.length === 0;
+      document.getElementById("btnRedo").disabled = state.redoStack.length === 0;
+
+      const container = document.getElementById("colorBreakdownContainer");
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500">Aún no hay teselas pintadas en el tablero.</p>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+          ${entries.map(([hex, count]) => `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 px-2.5 py-1.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-4 h-4 border border-slate-400 shrink-0 swatch-rect" style="background-color:${hex}"></span>
+                <span class="text-xs font-semibold text-slate-800 truncate">${getColorName(hex)}</span>
+              </div>
+              <span class="text-xs font-extrabold text-slate-900 shrink-0">${count}</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderPalette() {
+      const grid = document.getElementById("paletteGrid");
+      grid.innerHTML = "";
+      PALETTE_38.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.title = `${item.name} (${item.hex})`;
+        const isSelected = state.activeColor.toUpperCase() === item.hex.toUpperCase();
+        btn.className = `aspect-square w-full border swatch-rect transition ${isSelected ? "ring-2 ring-slate-900 ring-offset-1 border-slate-900 scale-105 z-10" : "border-slate-300 hover:scale-105"}`;
+        btn.style.backgroundColor = item.hex;
+        btn.addEventListener("click", () => {
+          state.activeColor = item.hex;
+          if (state.tool === "eraser" || state.tool === "picker") {
+            setTool("brush");
+          }
+          document.getElementById("activeColorBox").style.backgroundColor = item.hex;
+          document.getElementById("activeColorName").textContent = item.name;
+          renderPalette();
+        });
+        grid.appendChild(btn);
+      });
+      document.getElementById("activeColorBox").style.backgroundColor = state.activeColor;
+      document.getElementById("activeColorName").textContent = getColorName(state.activeColor);
+    }
+
+    function renderAccessories() {
+      const list = document.getElementById("accessoriesList");
+      let totalSelected = 0;
+      list.innerHTML = SUGGESTED_ACCESSORIES.map(acc => {
+        const qty = state.accessories[acc.id] || 0;
+        if (qty > 0) totalSelected += qty;
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 border ${qty > 0 ? "bg-indigo-50/70 border-indigo-300" : "bg-slate-50 border-slate-200"}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 leading-tight">${acc.name}</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">${acc.desc}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-acc-dec="${acc.id}" class="w-7 h-7 bg-white border border-slate-300 font-bold text-slate-800 hover:bg-slate-100">-</button>
+              <span class="w-6 text-center text-xs font-extrabold text-slate-900">${qty}</span>
+              <button type="button" data-acc-inc="${acc.id}" class="w-7 h-7 bg-slate-900 text-white font-bold hover:bg-slate-800">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("accessoriesCountBadge").textContent = `${totalSelected} selec.`;
+
+      list.querySelectorAll("[data-acc-inc]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-acc-inc");
+          state.accessories[id] = (state.accessories[id] || 0) + 1;
+          renderAccessories();
+          saveToLocalStorage();
+        });
+      });
+
+      list.querySelectorAll("[data-acc-dec]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-acc-dec");
+          if ((state.accessories[id] || 0) > 0) {
+            state.accessories[id]--;
+            if (state.accessories[id] === 0) delete state.accessories[id];
+            renderAccessories();
+            saveToLocalStorage();
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. HERRAMIENTAS DE PINTURA, UNDO/REDO Y CONVERSIÓN BIDIRECCIONAL
+    // =========================================================================
+    function pushUndoSnapshot() {
+      state.undoStack.push({
+        size: state.size,
+        tiles: state.tiles.slice()
+      });
+      if (state.undoStack.length > 35) state.undoStack.shift();
+      state.redoStack = [];
+    }
+
+    function setTool(toolName) {
+      state.tool = toolName;
+      document.querySelectorAll(".tool-btn").forEach(btn => {
+        const active = btn.dataset.tool === toolName;
+        btn.className = active
+          ? "tool-btn px-3 py-2 text-xs font-bold border transition bg-slate-900 text-white border-slate-900"
+          : "tool-btn px-3 py-2 text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50";
+      });
+    }
+
+    function applyToolAt(index, isDrag = false) {
+      if (index < 0 || index >= state.tiles.length) return;
+
+      if (state.tool === "picker") {
+        const picked = state.tiles[index];
+        if (picked) {
+          state.activeColor = picked;
+          renderPalette();
+          showToast(`Color capturado: ${getColorName(picked)}`);
+        } else {
+          showToast("Esa tesela está vacía");
+        }
+        setTool("brush");
+        return;
+      }
+
+      if (state.tool === "fill") {
+        if (isDrag) return;
+        const targetColor = state.tiles[index];
+        const newColor = state.activeColor;
+        if (targetColor === newColor) return;
+        pushUndoSnapshot();
+        floodFill(index, targetColor, newColor);
+        renderBoard();
+        saveToLocalStorage();
+        return;
+      }
+
+      const desiredColor = state.tool === "eraser" ? null : state.activeColor;
+      if (state.tiles[index] === desiredColor) return;
+
+      state.tiles[index] = desiredColor;
+      updateTileVisual(index);
+      updateStatsUI();
+      saveToLocalStorage();
+    }
+
+    function floodFill(startIndex, targetColor, replacementColor) {
+      const size = state.size;
+      const visited = new Uint8Array(size * size);
+      const queue = [startIndex];
+      visited[startIndex] = 1;
+
+      while (queue.length > 0) {
+        const idx = queue.shift();
+        state.tiles[idx] = replacementColor;
+        const row = Math.floor(idx / size);
+        const col = idx % size;
+
+        const neighbors = [];
+        if (row > 0) neighbors.push(idx - size);
+        if (row < size - 1) neighbors.push(idx + size);
+        if (col > 0) neighbors.push(idx - 1);
+        if (col < size - 1) neighbors.push(idx + 1);
+
+        for (const n of neighbors) {
+          if (!visited[n] && state.tiles[n] === targetColor) {
+            visited[n] = 1;
+            queue.push(n);
+          }
+        }
+      }
+    }
+
+    function convertTiles(oldTiles, oldSize, newSize) {
+      if (oldSize === newSize) return oldTiles.slice();
+      const newTiles = Array(newSize * newSize).fill(null);
+
+      if (oldSize === 15 && newSize === 30) {
+        // Expandir cada tesela a un bloque 2x2
+        for (let r = 0; r < 15; r++) {
+          for (let c = 0; c < 15; c++) {
+            const color = oldTiles[r * 15 + c];
+            if (!color) continue;
+            const nr = r * 2;
+            const nc = c * 2;
+            newTiles[nr * 30 + nc] = color;
+            newTiles[nr * 30 + (nc + 1)] = color;
+            newTiles[(nr + 1) * 30 + nc] = color;
+            newTiles[(nr + 1) * 30 + (nc + 1)] = color;
+          }
+        }
+      } else if (oldSize === 30 && newSize === 15) {
+        // Condensar cada bloque 2x2 al color predominante
+        for (let r = 0; r < 15; r++) {
+          for (let c = 0; c < 15; c++) {
+            const sr = r * 2;
+            const sc = c * 2;
+            const block = [
+              oldTiles[sr * 30 + sc],
+              oldTiles[sr * 30 + (sc + 1)],
+              oldTiles[(sr + 1) * 30 + sc],
+              oldTiles[(sr + 1) * 30 + (sc + 1)]
+            ].filter(Boolean);
+
+            if (block.length === 0) {
+              newTiles[r * 15 + c] = null;
+            } else {
+              const freq = {};
+              let best = block[0];
+              let maxC = 0;
+              for (const colHex of block) {
+                freq[colHex] = (freq[colHex] || 0) + 1;
+                if (freq[colHex] > maxC) {
+                  maxC = freq[colHex];
+                  best = colHex;
+                }
+              }
+              newTiles[r * 15 + c] = best;
+            }
+          }
+        }
+      }
+      return newTiles;
+    }
+
+    function openResizeDialog(targetSize) {
+      const hasContent = state.tiles.some(Boolean);
+      if (state.size === targetSize && !hasContent) return;
+
+      state.pendingTargetSize = targetSize;
+      const modal = document.getElementById("resizeModal");
+      const title = document.getElementById("resizeModalTitle");
+      const desc = document.getElementById("resizeModalDesc");
+      const btnConv = document.getElementById("btnResizeConvert");
+
+      if (state.size === targetSize) {
+        // Botón "Convertir figura actual..."
+        const opposite = state.size === 15 ? 30 : 15;
+        state.pendingTargetSize = opposite;
+        title.textContent = `Convertir a ${opposite} × ${opposite}`;
+        desc.textContent = opposite === 30
+          ? "Cada tesela actual (15×15) se ampliará a un bloque de 2×2 teselas rectas en el tablero de 30×30."
+          : "Cada bloque de 2×2 teselas actuales (30×30) se condensará manteniendo el color predominante en 15×15.";
+        btnConv.textContent = `🔄 Convertir dibujo actual a ${opposite} × ${opposite}`;
+      } else {
+        title.textContent = `Cambiar formato a ${targetSize} × ${targetSize}`;
+        desc.textContent = hasContent
+          ? `Tienes un diseño en curso en ${state.size}×${state.size}. ¿Deseas convertirlo al formato ${targetSize}×${targetSize} o empezar un lienzo en blanco?`
+          : `Vas a cambiar el tablero al formato ${targetSize} × ${targetSize} (${targetSize * targetSize} teselas).`;
+        btnConv.textContent = `🔄 Convertir y conservar dibujo en ${targetSize} × ${targetSize}`;
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 6. ARCHIVO DE DISEÑOS (GUARDAR, LISTAR CON CANVAS Y ABRIR)
+    // =========================================================================
+    function saveCurrentToArchive() {
+      const name = (document.getElementById("designNameInput").value || "").trim() || "Mi Mosaico Creativo";
+      state.designName = name;
+
+      const entry = {
+        id: "mosaic_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        name: name,
+        size: state.size,
+        tiles: state.tiles.slice(),
+        accessories: { ...state.accessories },
+        savedAt: new Date().toISOString()
+      };
+
+      state.archive.unshift(entry);
+      saveToLocalStorage();
+      updateStatsUI();
+      showToast(`Diseño "${name}" guardado en Archivados`);
+    }
+
+    function drawMiniPreviewCanvas(canvas, size, tiles) {
+      const ctx = canvas.getContext("2d");
+      const pxSize = 180;
+      canvas.width = pxSize;
+      canvas.height = pxSize;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, pxSize, pxSize);
+
+      const cellW = pxSize / size;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const hex = tiles[r * size + c];
+          if (hex) {
+            ctx.fillStyle = hex;
+            ctx.fillRect(Math.floor(c * cellW), Math.floor(r * cellW), Math.ceil(cellW), Math.ceil(cellW));
+          }
+          ctx.strokeStyle = "#E2E8F0";
+          ctx.lineWidth = 0.5;
+          ctx.strokeRect(c * cellW, r * cellW, cellW, cellW);
+        }
+      }
+    }
+
+    function openArchiveModal() {
+      const modal = document.getElementById("archiveModal");
+      const grid = document.getElementById("archiveGrid");
+      grid.innerHTML = "";
+
+      if (state.archive.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-10 text-slate-500 text-sm">
+            No tienes diseños archivados todavía. Usa el botón verde <strong>"Guardar Diseño"</strong> o importa un respaldo <code class="bg-slate-100 px-1">.json</code>.
+          </div>
+        `;
+        modal.classList.remove("hidden");
+        return;
+      }
+
+      state.archive.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "border border-slate-200 bg-slate-50 p-3 flex flex-col justify-between gap-3";
+
+        const dateStr = item.savedAt
+          ? new Date(item.savedAt).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" })
+          : "Sin fecha";
+        const usedCount = Array.isArray(item.tiles) ? item.tiles.filter(Boolean).length : 0;
+
+        card.innerHTML = `
+          <div class="space-y-2">
+            <div class="bg-white border border-slate-300 p-2 flex items-center justify-center">
+              <canvas class="w-36 h-36 border border-slate-300 swatch-rect"></canvas>
+            </div>
+            <div>
+              <h4 class="font-extrabold text-sm text-slate-900 truncate" title="${item.name}">${item.name}</h4>
+              <p class="text-xs text-slate-500">${item.size} × ${item.size} · ${usedCount} teselas · ${dateStr}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" class="btn-load-design flex-1 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">
+              Abrir / Cargar
+            </button>
+            <button type="button" class="btn-del-design py-2 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs" title="Eliminar">
+              🗑️
+            </button>
+          </div>
+        `;
+
+        const canvas = card.querySelector("canvas");
+        drawMiniPreviewCanvas(canvas, item.size, normalizeTilesArray(item.tiles, item.size));
+
+        card.querySelector(".btn-load-design").addEventListener("click", () => {
+          loadDesignFromArchive(idx);
+          modal.classList.add("hidden");
         });
 
-        function restoreFromLocalStorage() {
-            try {
-                const rawSeq = localStorage.getItem(STORAGE_KEYS.VERSION_SEQ);
-                if (rawSeq && !isNaN(parseInt(rawSeq, 10))) {
-                    state.backupVersionCounter = Math.max(1, parseInt(rawSeq, 10));
-                }
+        card.querySelector(".btn-del-design").addEventListener("click", () => {
+          state.archive.splice(idx, 1);
+          saveToLocalStorage();
+          updateStatsUI();
+          openArchiveModal();
+          showToast("Diseño eliminado del archivo");
+        });
 
-                const rawSession = localStorage.getItem(STORAGE_KEYS.SESSION);
-                if (!rawSession) return;
-                const parsed = JSON.parse(rawSession);
+        grid.appendChild(card);
+      });
 
-                if (parsed && (parsed.gridSize === 15 || parsed.gridSize === 30) && Array.isArray(parsed.gridData)) {
-                    if (parsed.gridData.length === parsed.gridSize * parsed.gridSize) {
-                        state.gridSize = parsed.gridSize;
-                        state.gridData = parsed.gridData.map(h => (typeof h === 'string' && /^#[0-9A-Fa-f]{6}$/.test(h)) ? h.toUpperCase() : EMPTY_HEX);
-                    }
-                }
-                if (typeof parsed.designTitle === 'string' && parsed.designTitle.trim()) {
-                    document.getElementById('design-title').value = parsed.designTitle;
-                }
-                if (typeof parsed.showGridLines === 'boolean') {
-                    state.showGridLines = parsed.showGridLines;
-                    document.getElementById('toggle-grid-lines').checked = state.showGridLines;
-                }
-            } catch (err) {
-                console.warn('No se pudo restaurar la sesión previa:', err);
+      modal.classList.remove("hidden");
+    }
+
+    function loadDesignFromArchive(idx) {
+      const item = state.archive[idx];
+      if (!item) return;
+
+      const targetSize = (item.size === 30) ? 30 : 15;
+      state.designName = item.name || "Mosaico Cargado";
+      state.size = targetSize;
+      state.tiles = normalizeTilesArray(item.tiles, targetSize);
+      state.accessories = (item.accessories && typeof item.accessories === "object") ? { ...item.accessories } : {};
+      state.undoStack = [];
+      state.redoStack = [];
+
+      document.getElementById("designNameInput").value = state.designName;
+      renderBoard();
+      renderAccessories();
+      saveToLocalStorage();
+      showToast(`Diseño "${state.designName}" cargado en el tablero`);
+    }
+
+    // =========================================================================
+    // 7. EXPORTAR E IMPORTAR RESPALDOS .JSON (100% RETROCOMPATIBLE)
+    // =========================================================================
+    function buildSuggestedVersionName() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      return `mosaicos-creativos-v${state.versionCounter}-${stamp}.json`;
+    }
+
+    function sanitizeJsonFilename(raw) {
+      let clean = (raw || "").trim().replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ._-]/g, "-");
+      if (!clean) clean = buildSuggestedVersionName();
+      clean = clean.replace(/\.json$/i, "");
+      return clean + ".json";
+    }
+
+    function openExportJsonDialog() {
+      const input = document.getElementById("jsonVersionFilenameInput");
+      input.value = buildSuggestedVersionName();
+      document.getElementById("exportJsonModal").classList.remove("hidden");
+      input.focus();
+      input.select();
+    }
+
+    function executeExportJson() {
+      const rawName = document.getElementById("jsonVersionFilenameInput").value;
+      const filename = sanitizeJsonFilename(rawName);
+      const versionLabel = filename.replace(/\.json$/i, "");
+
+      // Si el tablero actual tiene dibujo y no está vacío, ofrecer respaldo completo incluyendo archivados
+      const designsToExport = state.archive.slice();
+      if (designsToExport.length === 0 && state.tiles.some(Boolean)) {
+        designsToExport.push({
+          id: "mosaic_" + Date.now(),
+          name: state.designName || "Mi Mosaico Creativo",
+          size: state.size,
+          tiles: state.tiles.slice(),
+          accessories: { ...state.accessories },
+          savedAt: new Date().toISOString()
+        });
+      }
+
+      const payload = {
+        app: "Mosaicos Creativos",
+        schemaVersion: 3,
+        versionName: versionLabel,
+        exportedAt: new Date().toISOString(),
+        designsCount: designsToExport.length,
+        designs: designsToExport
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      state.versionCounter++;
+      saveToLocalStorage();
+      updateStatsUI();
+      document.getElementById("exportJsonModal").classList.add("hidden");
+      showToast(`Respaldo exportado: ${filename}`);
+    }
+
+    function extractDesignsFromLegacyOrCurrentJson(parsed) {
+      let candidates = [];
+
+      if (Array.isArray(parsed)) {
+        candidates = parsed;
+      } else if (parsed && typeof parsed === "object") {
+        const arrayKeys = ["designs", "archivedDesigns", "archive", "items", "mosaicos", "mosaics", "data", "backup", "records"];
+        for (const key of arrayKeys) {
+          if (Array.isArray(parsed[key])) {
+            candidates = parsed[key];
+            break;
+          }
+        }
+        // Si el JSON raíz es un único diseño guardado directamente
+        if (candidates.length === 0 && (parsed.tiles || parsed.grid || parsed.cells || parsed.board || parsed.matrix)) {
+          candidates = [parsed];
+        }
+      }
+
+      const normalizedList = [];
+      for (let i = 0; i < candidates.length; i++) {
+        const raw = candidates[i];
+        if (!raw || typeof raw !== "object") continue;
+
+        const rawMatrix = raw.tiles || raw.grid || raw.cells || raw.board || raw.matrix || raw.colors;
+        if (!Array.isArray(rawMatrix)) continue;
+
+        let inferredSize = Number(raw.size || raw.gridSize || raw.dimension || raw.boardSize || 0);
+        if (inferredSize !== 15 && inferredSize !== 30) {
+          const flatLen = Array.isArray(rawMatrix[0]) ? rawMatrix.length * rawMatrix[0].length : rawMatrix.length;
+          inferredSize = flatLen > 225 ? 30 : 15;
+        }
+
+        const tiles = normalizeTilesArray(rawMatrix, inferredSize);
+        const name = String(raw.name || raw.title || raw.nombre || raw.designName || `Diseño Importado ${i + 1}`).trim();
+        const savedAt = raw.savedAt || raw.date || raw.createdAt || raw.updatedAt || new Date().toISOString();
+        const accessories = (raw.accessories && typeof raw.accessories === "object")
+          ? raw.accessories
+          : (raw.selectedAccessories && typeof raw.selectedAccessories === "object" ? raw.selectedAccessories : {});
+
+        normalizedList.push({
+          id: raw.id || ("imp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 6)),
+          name,
+          size: inferredSize,
+          tiles,
+          accessories,
+          savedAt
+        });
+      }
+
+      return normalizedList;
+    }
+
+    function handleImportJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const text = String(ev.target.result || "").replace(/^﻿/, "").trim();
+          const parsed = JSON.parse(text);
+          const imported = extractDesignsFromLegacyOrCurrentJson(parsed);
+
+          if (imported.length === 0) {
+            showToast("El archivo JSON no contiene diseños de mosaico reconocibles.");
+            return;
+          }
+
+          const existingIds = new Set(state.archive.map(d => d.id));
+          let added = 0;
+          for (const item of imported) {
+            if (existingIds.has(item.id)) {
+              item.id = item.id + "_" + Math.random().toString(36).slice(2, 5);
             }
+            state.archive.unshift(item);
+            added++;
+          }
+
+          saveToLocalStorage();
+          updateStatsUI();
+          showToast(`Se importaron ${added} diseño(s) correctamente.`);
+          openArchiveModal();
+        } catch (err) {
+          console.error("Error importando JSON:", err);
+          showToast("No se pudo leer el archivo JSON (formato de texto inválido).");
         }
+      };
+      reader.readAsText(file, "UTF-8");
+    }
 
-        function saveSessionToLocalStorage(statusLabel = 'Autoguardado al día') {
-            try {
-                const title = document.getElementById('design-title').value.trim() || 'Mi Mosaico Creativo';
-                const payload = {
-                    designTitle: title,
-                    gridSize: state.gridSize,
-                    gridData: [...state.gridData],
-                    showGridLines: state.showGridLines,
-                    backupVersionCounter: state.backupVersionCounter,
-                    savedAt: new Date().toISOString()
-                };
-                localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(payload));
-                localStorage.setItem(STORAGE_KEYS.VERSION_SEQ, String(state.backupVersionCounter));
-
-                document.getElementById('autosave-text').textContent = statusLabel;
-                document.getElementById('next-version-badge').textContent = `Próx: v${state.backupVersionCounter}`;
-            } catch (err) {
-                document.getElementById('autosave-text').textContent = 'Memoria local llena';
-            }
+    // =========================================================================
+    // 8. RESUMEN DE PEDIDO, WHATSAPP Y EXPORTACIÓN PDF TAMAÑO CARTA
+    // =========================================================================
+    function getOrderData() {
+      const counts = {};
+      let used = 0;
+      for (const hex of state.tiles) {
+        if (hex) {
+          used++;
+          counts[hex] = (counts[hex] || 0) + 1;
         }
+      }
+      const colors = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([hex, count]) => ({ hex, name: getColorName(hex), count }));
 
-        function getArchivedDesigns() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEYS.ARCHIVE);
-                const list = raw ? JSON.parse(raw) : [];
-                return Array.isArray(list) ? list : [];
-            } catch (err) {
-                return [];
-            }
-        }
+      const accessories = SUGGESTED_ACCESSORIES
+        .filter(acc => (state.accessories[acc.id] || 0) > 0)
+        .map(acc => ({
+          name: acc.name,
+          qty: state.accessories[acc.id],
+          unit: acc.unit
+        }));
 
-        function setArchivedDesigns(list) {
-            localStorage.setItem(STORAGE_KEYS.ARCHIVE, JSON.stringify(list));
-            renderArchiveLists();
-            saveSessionToLocalStorage('Archivo actualizado');
-        }
+      const designName = (document.getElementById("designNameInput").value || "").trim() || "Mi Mosaico Creativo";
+      return {
+        designName,
+        size: state.size,
+        totalCapacity: state.size * state.size,
+        usedTiles: used,
+        colors,
+        accessories
+      };
+    }
 
-        /**
-         * ============================================================================
-         * TABLERO DE MOSAICOS CON BORDES RECTOS (rounded-none)
-         * ============================================================================
-         */
-        function renderBoard() {
-            const board = document.getElementById('mosaic-board');
-            board.innerHTML = '';
-            board.style.gridTemplateColumns = `repeat(${state.gridSize}, minmax(0, 1fr))`;
-            board.style.gridTemplateRows = `repeat(${state.gridSize}, minmax(0, 1fr))`;
-            board.style.gap = state.showGridLines ? (state.gridSize === 30 ? '1px' : '2px') : '0px';
+    function openOrderSummaryModal() {
+      const data = getOrderData();
+      const container = document.getElementById("orderSummaryHtml");
 
-            const fragment = document.createDocumentFragment();
-            for (let i = 0; i < state.gridData.length; i++) {
-                const tile = document.createElement('div');
-                const hex = state.gridData[i].toUpperCase();
-                const isEmpty = hex === EMPTY_HEX;
-                const isMetallic = METALLIC_SET.has(hex);
-
-                tile.dataset.index = i;
-                tile.className = `mosaic-tile cursor-pointer rounded-none ${isEmpty ? 'tile-rect-empty' : 'tile-rect'} ${isMetallic ? 'tile-metallic' : ''}`;
-                tile.style.backgroundColor = hex;
-                fragment.appendChild(tile);
-            }
-            board.appendChild(fragment);
-            document.getElementById('board-size-indicator').textContent = `Tablero: ${state.gridSize} × ${state.gridSize} (Bordes rectos)`;
-        }
-
-        function updateSingleTile(index, hex) {
-            const board = document.getElementById('mosaic-board');
-            const tile = board.children[index];
-            if (!tile) return;
-
-            const upper = hex.toUpperCase();
-            const isEmpty = upper === EMPTY_HEX;
-            const isMetallic = METALLIC_SET.has(upper);
-
-            tile.style.backgroundColor = upper;
-            tile.className = `mosaic-tile cursor-pointer rounded-none ${isEmpty ? 'tile-rect-empty' : 'tile-rect'} ${isMetallic ? 'tile-metallic' : ''}`;
-        }
-
-        function updateSizeUI() {
-            const btn15 = document.getElementById('btn-size-15');
-            const btn30 = document.getElementById('btn-size-30');
-            const quickLabel = document.getElementById('quick-convert-label');
-
-            if (state.gridSize === 15) {
-                btn15.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-indigo-600 bg-indigo-50 text-indigo-800 flex flex-col items-center transition-all';
-                btn30.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 flex flex-col items-center transition-all';
-                quickLabel.textContent = 'Convertir figura a 30 × 30';
-            } else {
-                btn30.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-indigo-600 bg-indigo-50 text-indigo-800 flex flex-col items-center transition-all';
-                btn15.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 flex flex-col items-center transition-all';
-                quickLabel.textContent = 'Convertir figura a 15 × 15';
-            }
-        }
-
-        function hasActiveDrawing() {
-            return state.gridData.some(hex => hex.toUpperCase() !== EMPTY_HEX);
-        }
-
-        /**
-         * ============================================================================
-         * CONVERSIÓN BIDIRECCIONAL ENTRE 15×15 Y 30×30
-         * ============================================================================
-         */
-        function convertGridBetweenSizes(fromSize, data, toSize) {
-            if (fromSize === toSize) return [...data];
-
-            // 15x15 -> 30x30: cada tesela se expande exactamente en un bloque 2x2 del mismo color
-            if (fromSize === 15 && toSize === 30) {
-                const expanded = new Array(900).fill(EMPTY_HEX);
-                for (let r = 0; r < 15; r++) {
-                    for (let c = 0; c < 15; c++) {
-                        const hex = data[r * 15 + c];
-                        const r2 = r * 2;
-                        const c2 = c * 2;
-                        expanded[r2 * 30 + c2] = hex;
-                        expanded[r2 * 30 + (c2 + 1)] = hex;
-                        expanded[(r2 + 1) * 30 + c2] = hex;
-                        expanded[(r2 + 1) * 30 + (c2 + 1)] = hex;
-                    }
-                }
-                return expanded;
-            }
-
-            // 30x30 -> 15x15: agrupa cada bloque 2x2 eligiendo el color predominante
-            // Prioriza colores distintos de blanco/vacío si hay trazos finos
-            if (fromSize === 30 && toSize === 15) {
-                const reduced = new Array(225).fill(EMPTY_HEX);
-                for (let r = 0; r < 15; r++) {
-                    for (let c = 0; c < 15; c++) {
-                        const r2 = r * 2;
-                        const c2 = c * 2;
-                        const block = [
-                            data[r2 * 30 + c2].toUpperCase(),
-                            data[r2 * 30 + (c2 + 1)].toUpperCase(),
-                            data[(r2 + 1) * 30 + c2].toUpperCase(),
-                            data[(r2 + 1) * 30 + (c2 + 1)].toUpperCase()
-                        ];
-
-                        const nonEmptyCounts = new Map();
-                        for (const hex of block) {
-                            if (hex !== EMPTY_HEX) {
-                                nonEmptyCounts.set(hex, (nonEmptyCounts.get(hex) || 0) + 1);
-                            }
-                        }
-
-                        if (nonEmptyCounts.size === 0) {
-                            reduced[r * 15 + c] = EMPTY_HEX;
-                        } else {
-                            let bestHex = EMPTY_HEX;
-                            let bestCount = -1;
-                            nonEmptyCounts.forEach((cnt, hex) => {
-                                if (cnt > bestCount) {
-                                    bestCount = cnt;
-                                    bestHex = hex;
-                                }
-                            });
-                            reduced[r * 15 + c] = bestHex;
-                        }
-                    }
-                }
-                return reduced;
-            }
-
-            return new Array(toSize * toSize).fill(EMPTY_HEX);
-        }
-
-        function executeConvertFigure(targetSize) {
-            if (state.gridSize === targetSize) return;
-            pushHistory();
-            state.gridData = convertGridBetweenSizes(state.gridSize, state.gridData, targetSize);
-            state.gridSize = targetSize;
-            updateSizeUI();
-            renderBoard();
-            updateColorCountsUI();
-            saveSessionToLocalStorage(`Convertido a ${targetSize}×${targetSize}`);
-            showToast(`Figura convertida a ${targetSize} × ${targetSize}`, 'scaling');
-        }
-
-        function executeBlankGrid(targetSize) {
-            pushHistory();
-            state.gridSize = targetSize;
-            state.gridData = new Array(targetSize * targetSize).fill(EMPTY_HEX);
-            updateSizeUI();
-            renderBoard();
-            updateColorCountsUI();
-            saveSessionToLocalStorage(`Lienzo ${targetSize}×${targetSize}`);
-            showToast(`Nuevo lienzo en blanco (${targetSize} × ${targetSize})`, 'file-plus');
-        }
-
-        function requestGridSizeChange(targetSize) {
-            if (state.gridSize === targetSize) return;
-            if (!hasActiveDrawing()) {
-                executeBlankGrid(targetSize);
-                return;
-            }
-
-            state.pendingTargetSize = targetSize;
-            document.getElementById('size-choice-heading').textContent = `Cambiar tablero a ${targetSize} × ${targetSize}`;
-            document.getElementById('size-choice-desc').textContent =
-                `Tienes un dibujo activo en ${state.gridSize} × ${state.gridSize}. ¿Quieres convertir tu figura o empezar un lienzo en blanco?`;
-            document.getElementById('btn-choice-convert-text').textContent = `Convertir figura a ${targetSize} × ${targetSize}`;
-            document.getElementById('btn-choice-blank-text').textContent = `Empezar lienzo en blanco (${targetSize} × ${targetSize})`;
-
-            const modal = document.getElementById('size-choice-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            refreshIcons();
-        }
-
-        /**
-         * ============================================================================
-         * HERRAMIENTAS DE DIBUJO, HISTORIAL UNDO/REDO Y FLOOD-FILL
-         * ============================================================================
-         */
-        function pushHistory() {
-            state.history.push({
-                gridSize: state.gridSize,
-                gridData: [...state.gridData]
-            });
-            if (state.history.length > 40) state.history.shift();
-            state.redoStack = [];
-            updateHistoryButtons();
-        }
-
-        function undo() {
-            if (state.history.length === 0) return;
-            state.redoStack.push({
-                gridSize: state.gridSize,
-                gridData: [...state.gridData]
-            });
-            const prev = state.history.pop();
-            state.gridSize = prev.gridSize;
-            state.gridData = [...prev.gridData];
-            updateSizeUI();
-            renderBoard();
-            updateColorCountsUI();
-            updateHistoryButtons();
-            saveSessionToLocalStorage('Deshecho');
-        }
-
-        function redo() {
-            if (state.redoStack.length === 0) return;
-            state.history.push({
-                gridSize: state.gridSize,
-                gridData: [...state.gridData]
-            });
-            const next = state.redoStack.pop();
-            state.gridSize = next.gridSize;
-            state.gridData = [...next.gridData];
-            updateSizeUI();
-            renderBoard();
-            updateColorCountsUI();
-            updateHistoryButtons();
-            saveSessionToLocalStorage('Rehecho');
-        }
-
-        function updateHistoryButtons() {
-            document.getElementById('btn-undo').disabled = state.history.length === 0;
-            document.getElementById('btn-redo').disabled = state.redoStack.length === 0;
-        }
-
-        function setTool(tool) {
-            state.currentTool = tool;
-            const names = {
-                brush: 'Pincel',
-                bucket: 'Rellenar',
-                eraser: 'Borrador',
-                eyedropper: 'Cuentagotas'
-            };
-            document.getElementById('active-tool-badge').textContent = names[tool];
-
-            document.querySelectorAll('.tool-btn').forEach(btn => {
-                if (btn.dataset.tool === tool) {
-                    btn.className = 'tool-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 font-bold text-xs gap-1 transition-all';
-                } else {
-                    btn.className = 'tool-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 font-bold text-xs gap-1 transition-all';
-                }
-            });
-        }
-
-        function applyToolAt(index, isInitial) {
-            if (index < 0 || index >= state.gridData.length) return;
-            const currentHex = state.gridData[index].toUpperCase();
-
-            if (state.currentTool === 'eyedropper') {
-                if (!isInitial) return;
-                const matched = COLOR_PALETTE.find(c => c.hex.toUpperCase() === currentHex);
-                if (matched) {
-                    selectColor(matched);
-                    setTool('brush');
-                    showToast(`Color capturado: ${matched.code} ${matched.name}`, 'pipette');
-                }
-                return;
-            }
-
-            if (state.currentTool === 'bucket') {
-                if (!isInitial) return;
-                const fillHex = state.selectedColor.hex.toUpperCase();
-                if (currentHex === fillHex) return;
-                pushHistory();
-                floodFill(index, currentHex, fillHex);
-                renderBoard();
-                updateColorCountsUI();
-                saveSessionToLocalStorage('Autoguardado al día');
-                return;
-            }
-
-            const targetHex = state.currentTool === 'eraser' ? EMPTY_HEX : state.selectedColor.hex.toUpperCase();
-            if (currentHex === targetHex) return;
-
-            if (!state.strokeDirty) {
-                pushHistory();
-                state.strokeDirty = true;
-            }
-
-            state.gridData[index] = targetHex;
-            updateSingleTile(index, targetHex);
-            updateColorCountsUI();
-        }
-
-        function floodFill(startIndex, targetHex, replacementHex) {
-            const size = state.gridSize;
-            const visited = new Uint8Array(size * size);
-            const queue = [startIndex];
-            visited[startIndex] = 1;
-
-            while (queue.length > 0) {
-                const idx = queue.shift();
-                state.gridData[idx] = replacementHex;
-
-                const row = Math.floor(idx / size);
-                const col = idx % size;
-                const neighbors = [
-                    row > 0 ? idx - size : -1,
-                    row < size - 1 ? idx + size : -1,
-                    col > 0 ? idx - 1 : -1,
-                    col < size - 1 ? idx + 1 : -1
-                ];
-
-                for (const next of neighbors) {
-                    if (next !== -1 && !visited[next] && state.gridData[next].toUpperCase() === targetHex) {
-                        visited[next] = 1;
-                        queue.push(next);
-                    }
-                }
-            }
-        }
-
-        /**
-         * ============================================================================
-         * PALETA DE 38 COLORES Y CONTEO EN TIEMPO REAL
-         * ============================================================================
-         */
-        function renderPalette() {
-            const grid = document.getElementById('palette-grid');
-            grid.innerHTML = '';
-
-            const filtered = state.paletteFilter === 'all'
-                ? COLOR_PALETTE
-                : COLOR_PALETTE.filter(c => c.family === state.paletteFilter);
-
-            filtered.forEach(color => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.dataset.colorId = color.id;
-                const metallic = color.metallic ? 'tile-metallic' : '';
-                const border = color.hex === EMPTY_HEX ? 'border-slate-300' : 'border-slate-400/50';
-                btn.className = `swatch-btn h-9 rounded-none tile-rect ${metallic} border ${border} focus:outline-none`;
-                btn.style.backgroundColor = color.hex;
-                btn.title = `${color.code} • ${color.name} (${color.family})`;
-
-                if (state.selectedColor.id === color.id) {
-                    btn.classList.add('swatch-active');
-                }
-
-                btn.addEventListener('click', () => {
-                    selectColor(color);
-                    if (state.currentTool === 'eraser') {
-                        setTool('brush');
-                    }
-                });
-
-                grid.appendChild(btn);
-            });
-        }
-
-        function selectColor(color) {
-            state.selectedColor = color;
-            const swatch = document.getElementById('active-color-swatch');
-            swatch.style.backgroundColor = color.hex;
-            swatch.classList.toggle('tile-metallic', Boolean(color.metallic));
-
-            document.getElementById('active-color-code').textContent = color.code;
-            document.getElementById('active-color-name').textContent = color.name;
-            document.getElementById('active-color-hex').textContent = color.hex;
-
-            const famBadge = document.getElementById('active-color-family');
-            famBadge.textContent = color.family;
-            famBadge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${color.badge}`;
-
-            document.querySelectorAll('.swatch-btn').forEach(btn => {
-                btn.classList.toggle('swatch-active', btn.dataset.colorId === color.id);
-            });
-        }
-
-        function getColorBreakdown() {
-            const totalSlots = state.gridSize * state.gridSize;
-            const map = new Map();
-            let usedTotal = 0;
-
-            for (const rawHex of state.gridData) {
-                const hex = rawHex.toUpperCase();
-                if (hex === EMPTY_HEX) continue;
-                usedTotal++;
-                map.set(hex, (map.get(hex) || 0) + 1);
-            }
-
-            const items = [];
-            map.forEach((count, hex) => {
-                const colorObj = COLOR_PALETTE.find(c => c.hex.toUpperCase() === hex) || {
-                    code: '#T00',
-                    id: hex,
-                    name: hex,
-                    family: 'Personalizado',
-                    badge: 'bg-slate-200 text-slate-800',
-                    hex
-                };
-                items.push({
-                    color: colorObj,
-                    count,
-                    percentage: usedTotal > 0 ? Math.round((count / usedTotal) * 100) : 0
-                });
-            });
-
-            items.sort((a, b) => b.count - a.count);
-            return { totalSlots, usedTotal, items };
-        }
-
-        function updateColorCountsUI() {
-            const { totalSlots, usedTotal, items } = getColorBreakdown();
-            document.getElementById('tiles-counter-summary').textContent = `${usedTotal} / ${totalSlots} teselas`;
-            document.getElementById('tiles-progress-bar').style.width = `${Math.round((usedTotal / totalSlots) * 100)}%`;
-
-            const container = document.getElementById('live-color-counts');
-            if (items.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-5 text-slate-400 text-xs font-medium bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                        Pinta teselas en el tablero para ver el desglose exacto por color.
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = items.map(item => `
-                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-4 h-4 rounded-none tile-rect ${item.color.metallic ? 'tile-metallic' : ''} border border-slate-400 flex-shrink-0" style="background-color: ${item.color.hex};"></span>
-                        <span class="font-mono text-[10px] font-bold text-slate-500">${item.color.code}</span>
-                        <span class="text-xs font-bold text-slate-800 truncate">${item.color.name}</span>
-                    </div>
-                    <div class="text-xs font-extrabold text-slate-900 flex-shrink-0">
-                        ${item.count} <span class="text-[10px] font-semibold text-slate-400">(${item.percentage}%)</span>
-                    </div>
+      const colorsHtml = data.colors.length > 0
+        ? `<div class="border border-slate-200 divide-y divide-slate-200">
+            ${data.colors.map(c => `
+              <div class="flex items-center justify-between px-3 py-2 bg-white">
+                <div class="flex items-center gap-2">
+                  <span class="w-4 h-4 border border-slate-400 swatch-rect" style="background-color:${c.hex}"></span>
+                  <span class="font-semibold text-slate-800">${c.name}</span>
+                  <span class="text-xs text-slate-400">${c.hex}</span>
                 </div>
-            `).join('');
+                <span class="font-extrabold text-slate-900">${c.count} teselas</span>
+              </div>
+            `).join("")}
+          </div>`
+        : `<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 p-2.5">El tablero está vacío. Pinta algunas teselas para calcular el detalle de colores.</p>`;
+
+      const accHtml = data.accessories.length > 0
+        ? `<ul class="border border-slate-200 divide-y divide-slate-200 bg-white">
+            ${data.accessories.map(a => `
+              <li class="flex items-center justify-between px-3 py-2">
+                <span class="font-medium text-slate-800">${a.name}</span>
+                <span class="font-bold text-indigo-700">${a.qty} ${a.unit}</span>
+              </li>
+            `).join("")}
+          </ul>`
+        : `<p class="text-xs text-slate-500">Sin accesorios adicionales seleccionados.</p>`;
+
+      container.innerHTML = `
+        <div class="bg-slate-100 border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs text-slate-500 uppercase font-bold">Proyecto</div>
+            <div class="text-base font-extrabold text-slate-900">${data.designName}</div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs font-bold text-slate-700">Formato: ${data.size} × ${data.size} (Bordes rectos)</div>
+            <div class="text-xs text-slate-500">Teselas pintadas: <strong>${data.usedTiles}</strong> de ${data.totalCapacity}</div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <h4 class="text-xs font-extrabold uppercase text-slate-700">Desglose de Teselas por Color</h4>
+          ${colorsHtml}
+        </div>
+
+        <div class="space-y-1.5">
+          <h4 class="text-xs font-extrabold uppercase text-slate-700">Accesorios Sugeridos</h4>
+          ${accHtml}
+        </div>
+      `;
+
+      document.getElementById("orderModal").classList.remove("hidden");
+    }
+
+    function buildWhatsAppOrderText() {
+      const data = getOrderData();
+      const notes = (document.getElementById("orderNotesInput")?.value || "").trim();
+      const lines = [
+        `*PEDIDO MOSAICOS CREATIVOS*`,
+        `• *Diseño:* ${data.designName}`,
+        `• *Formato:* ${data.size} × ${data.size} (Bordes rectos 90°)`,
+        `• *Total teselas pintadas:* ${data.usedTiles} / ${data.totalCapacity}`,
+        ``,
+        `*Detalle de Colores:*`
+      ];
+
+      if (data.colors.length > 0) {
+        data.colors.forEach(c => lines.push(`  - ${c.name}: ${c.count} teselas`));
+      } else {
+        lines.push(`  - (Sin teselas pintadas)`);
+      }
+
+      lines.push(``, `*Accesorios Sugeridos:*`);
+      if (data.accessories.length > 0) {
+        data.accessories.forEach(a => lines.push(`  - ${a.name}: ${a.qty} ${a.unit}`));
+      } else {
+        lines.push(`  - Ninguno`);
+      }
+
+      if (notes) {
+        lines.push(``, `*Notas:* ${notes}`);
+      }
+      return lines.join("
+");
+    }
+
+    function sendOrderViaWhatsApp() {
+      const text = buildWhatsAppOrderText();
+      const rawPhone = (document.getElementById("whatsappPhoneInput")?.value || "").replace(/\D/g, "");
+      const encoded = encodeURIComponent(text);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+
+      const waUrl = rawPhone
+        ? `https://wa.me/${rawPhone}?text=${encoded}`
+        : `https://api.whatsapp.com/send?text=${encoded}`;
+
+      window.open(waUrl, "_blank");
+      showToast("Abriendo WhatsApp (texto también copiado al portapapeles)");
+    }
+
+    function exportOrderPdfLetter() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("Librería PDF aún cargando, intenta en un segundo.");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const data = getOrderData();
+
+      // Encabezado
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 215.9, 24, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text("MOSAICOS CREATIVOS - FICHA DE DISEÑO Y PEDIDO", 14, 15);
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11);
+      doc.text(`Diseño: ${data.designName}`, 14, 33);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.text(`Formato: ${data.size} × ${data.size} (Teselas con bordes rectos 90°)   |   Teselas pintadas: ${data.usedTiles} / ${data.totalCapacity}   |   Fecha: ${new Date().toLocaleDateString("es-CL")}`, 14, 39);
+
+      // Dibujo del mosaico con esquinas 100% rectas (rect sin bordes redondeados)
+      const boardMm = 92;
+      const startX = 14;
+      const startY = 45;
+      const cellMm = boardMm / data.size;
+
+      doc.setDrawColor(51, 65, 85);
+      doc.setLineWidth(0.4);
+      doc.rect(startX, startY, boardMm, boardMm);
+
+      for (let r = 0; r < data.size; r++) {
+        for (let c = 0; c < data.size; c++) {
+          const hex = state.tiles[r * data.size + c];
+          const x = startX + c * cellMm;
+          const y = startY + r * cellMm;
+          if (hex) {
+            const bigint = parseInt(hex.replace("#", ""), 16);
+            const rr = (bigint >> 16) & 255;
+            const gg = (bigint >> 8) & 255;
+            const bb = bigint & 255;
+            doc.setFillColor(rr, gg, bb);
+            doc.rect(x, y, cellMm, cellMm, "F");
+          }
+          doc.setDrawColor(203, 213, 225);
+          doc.setLineWidth(0.12);
+          doc.rect(x, y, cellMm, cellMm, "S");
         }
+      }
 
-        /**
-         * ============================================================================
-         * ARCHIVO DE DISEÑOS GUARDADOS (GUARDAR, CARGAR, DUPLICAR, ELIMINAR)
-         * ============================================================================
-         */
-        function generateThumbnailURL(gridSize, gridData) {
-            const c = document.createElement('canvas');
-            const cell = gridSize === 15 ? 10 : 5;
-            c.width = gridSize * cell;
-            c.height = gridSize * cell;
-            const ctx = c.getContext('2d');
+      // Columna derecha junto al dibujo: Accesorios Sugeridos
+      let rightX = 114;
+      let rightY = 48;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("Accesorios Sugeridos", rightX, rightY);
+      rightY += 6;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
 
-            ctx.fillStyle = '#CBD5E1';
-            ctx.fillRect(0, 0, c.width, c.height);
+      if (data.accessories.length > 0) {
+        data.accessories.forEach(acc => {
+          doc.text(`• ${acc.name}: ${acc.qty} ${acc.unit}`, rightX, rightY);
+          rightY += 5.5;
+        });
+      } else {
+        doc.setTextColor(100, 116, 139);
+        doc.text("Sin accesorios seleccionados.", rightX, rightY);
+        doc.setTextColor(15, 23, 42);
+      }
 
-            for (let i = 0; i < gridData.length; i++) {
-                const r = Math.floor(i / gridSize);
-                const col = i % gridSize;
-                ctx.fillStyle = gridData[i];
-                ctx.fillRect(col * cell + 0.5, r * cell + 0.5, cell - 1, cell - 1);
-            }
-            return c.toDataURL('image/png');
+      // Tabla inferior: Desglose de Teselas por Color
+      let y = startY + boardMm + 12;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("Desglose de Teselas por Color", 14, y);
+      y += 6;
+
+      if (data.colors.length === 0) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+        doc.text("No hay teselas pintadas en este diseño.", 14, y);
+      } else {
+        doc.setFontSize(9);
+        data.colors.forEach((c) => {
+          if (y > 260) {
+            doc.addPage();
+            y = 20;
+          }
+          const bigint = parseInt(c.hex.replace("#", ""), 16);
+          doc.setFillColor((bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255);
+          doc.setDrawColor(100, 116, 139);
+          doc.rect(14, y - 3.5, 4.5, 4.5, "FD");
+
+          doc.setFont("helvetica", "bold");
+          doc.text(`${c.name}`, 21, y);
+          doc.setFont("helvetica", "normal");
+          doc.text(`(${c.hex})`, 68, y);
+          doc.setFont("helvetica", "bold");
+          doc.text(`${c.count} teselas`, 110, y);
+          y += 6;
+        });
+      }
+
+      const safeFilename = data.designName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "mosaico-creativo";
+      doc.save(`${safeFilename}-carta.pdf`);
+      showToast("PDF tamaño Carta descargado");
+    }
+
+    // =========================================================================
+    // 9. EVENTOS E INICIALIZACIÓN
+    // =========================================================================
+    function initEvents() {
+      const board = document.getElementById("mosaicBoard");
+
+      function getCellIndexFromEvent(e) {
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        if (target && target.classList.contains("tile-cell")) {
+          return parseInt(target.dataset.index, 10);
         }
+        return -1;
+      }
 
-        function archiveCurrentDesign() {
-            const title = document.getElementById('design-title').value.trim() || 'Mosaico sin título';
-            const list = getArchivedDesigns();
-            const entry = {
-                id: `des_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                title,
-                gridSize: state.gridSize,
-                gridData: [...state.gridData],
-                savedAt: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
-            };
-            list.unshift(entry);
-            setArchivedDesigns(list);
-            showToast(`Diseño "${title}" guardado en el archivo`, 'bookmark-plus');
+      board.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        const idx = getCellIndexFromEvent(e);
+        if (idx === -1) return;
+        if (state.tool === "brush" || state.tool === "eraser") {
+          pushUndoSnapshot();
         }
-
-        function loadArchivedDesign(id) {
-            const found = getArchivedDesigns().find(item => item.id === id);
-            if (!found) return;
-            pushHistory();
-            state.gridSize = found.gridSize;
-            state.gridData = [...found.gridData];
-            document.getElementById('design-title').value = found.title;
-            updateSizeUI();
-            renderBoard();
-            updateColorCountsUI();
-            closeArchiveModal();
-            saveSessionToLocalStorage(`Cargado: ${found.title}`);
-            showToast(`Cargado: "${found.title}"`, 'folder-open');
-        }
-
-        function duplicateArchivedDesign(id) {
-            const list = getArchivedDesigns();
-            const idx = list.findIndex(item => item.id === id);
-            if (idx === -1) return;
-            const original = list[idx];
-            const copy = {
-                ...original,
-                id: `des_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                title: `${original.title} (Copia)`,
-                gridData: [...original.gridData],
-                savedAt: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
-            };
-            list.splice(idx + 1, 0, copy);
-            setArchivedDesigns(list);
-            showToast('Diseño duplicado', 'copy');
-        }
-
-        function deleteArchivedDesign(id) {
-            const updated = getArchivedDesigns().filter(item => item.id !== id);
-            setArchivedDesigns(updated);
-            showToast('Diseño eliminado del archivo', 'trash-2');
-        }
-
-        function renderArchiveLists() {
-            const list = getArchivedDesigns();
-            document.getElementById('archive-count-pill').textContent = list.length;
-
-            // 1. Lista rápida en barra lateral derecha
-            const sidebarContainer = document.getElementById('sidebar-archive-list');
-            if (list.length === 0) {
-                sidebarContainer.innerHTML = `
-                    <div class="text-center py-4 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                        Sin diseños archivados aún.
-                    </div>
-                `;
-            } else {
-                sidebarContainer.innerHTML = list.slice(0, 4).map(item => {
-                    const thumb = generateThumbnailURL(item.gridSize, item.gridData);
-                    return `
-                        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors">
-                            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1" data-quick-load="${item.id}">
-                                <img src="${thumb}" alt="${item.title}" class="w-10 h-10 rounded-none border border-slate-300 bg-white flex-shrink-0">
-                                <div class="min-w-0">
-                                    <div class="text-xs font-extrabold text-slate-800 truncate">${item.title}</div>
-                                    <div class="text-[10px] font-semibold text-slate-500">${item.gridSize}×${item.gridSize} • ${item.savedAt}</div>
-                                </div>
-                            </div>
-                            <button type="button" data-quick-load="${item.id}" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px]">
-                                Abrir
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-
-                sidebarContainer.querySelectorAll('[data-quick-load]').forEach(el => {
-                    el.addEventListener('click', () => loadArchivedDesign(el.dataset.quickLoad));
-                });
-            }
-
-            // 2. Grilla completa del modal de archivo
-            const modalGrid = document.getElementById('archive-modal-grid');
-            if (list.length === 0) {
-                modalGrid.innerHTML = `
-                    <div class="col-span-full py-12 text-center text-slate-400">
-                        <p class="font-bold text-sm text-slate-600">No hay diseños guardados todavía</p>
-                        <p class="text-xs mt-1">Pulsa "Guardar Diseño" en la barra superior o importa un respaldo .json.</p>
-                    </div>
-                `;
-            } else {
-                modalGrid.innerHTML = list.map(item => {
-                    const thumb = generateThumbnailURL(item.gridSize, item.gridData);
-                    return `
-                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col gap-2.5">
-                            <div class="aspect-square w-full bg-white rounded-none border border-slate-300 p-1.5 flex items-center justify-center">
-                                <img src="${thumb}" alt="${item.title}" class="w-full h-full object-contain rounded-none">
-                            </div>
-                            <div>
-                                <div class="text-sm font-extrabold text-slate-900 truncate">${item.title}</div>
-                                <div class="flex justify-between text-[11px] font-semibold text-slate-500 mt-0.5">
-                                    <span>${item.gridSize} × ${item.gridSize}</span>
-                                    <span>${item.savedAt}</span>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-3 gap-1.5 pt-1">
-                                <button type="button" data-arch-load="${item.id}" class="py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1">
-                                    <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Cargar
-                                </button>
-                                <button type="button" data-arch-dup="${item.id}" class="py-1.5 px-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs flex items-center justify-center gap-1">
-                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicar
-                                </button>
-                                <button type="button" data-arch-del="${item.id}" class="py-1.5 px-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs flex items-center justify-center gap-1">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Borrar
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-
-                modalGrid.querySelectorAll('[data-arch-load]').forEach(b => b.addEventListener('click', () => loadArchivedDesign(b.dataset.archLoad)));
-                modalGrid.querySelectorAll('[data-arch-dup]').forEach(b => b.addEventListener('click', () => duplicateArchivedDesign(b.dataset.archDup)));
-                modalGrid.querySelectorAll('[data-arch-del]').forEach(b => b.addEventListener('click', () => deleteArchivedDesign(b.dataset.archDel)));
-                refreshIcons();
-            }
-        }
-
-        function openArchiveModal() {
-            renderArchiveLists();
-            const modal = document.getElementById('archive-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            refreshIcons();
-        }
-
-        function closeArchiveModal() {
-            const modal = document.getElementById('archive-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        /**
-         * ============================================================================
-         * EXPORTACIÓN E IMPORTACIÓN DE RESPALDOS .JSON CON NOMBRE DE VERSIÓN
-         * ============================================================================
-         */
-        function generateDefaultVersionFilename() {
-            const now = new Date();
-            const yyyy = now.getFullYear();
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            const dd = String(now.getDate()).padStart(2, '0');
-            const hh = String(now.getHours()).padStart(2, '0');
-            const min = String(now.getMinutes()).padStart(2, '0');
-            const vNum = state.backupVersionCounter;
-            return `mosaicos-creativos-v${vNum}-${yyyy}-${mm}-${dd}_${hh}-${min}.json`;
-        }
-
-        function sanitizeJsonFilename(rawInput) {
-            let cleaned = (rawInput || '').trim();
-            if (!cleaned) {
-                cleaned = generateDefaultVersionFilename();
-            }
-            // Quitar cualquier .json repetido al final antes de limpiar
-            cleaned = cleaned.replace(/(\.json)+$/i, '');
-            // Reemplazar caracteres inválidos para nombres de archivo por guiones
-            cleaned = cleaned
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/[^a-zA-Z0-9._-]+/g, '-')
-                .replace(/^-+|-+$/g, '');
-
-            if (!cleaned) {
-                cleaned = `mosaicos-creativos-v${state.backupVersionCounter}`;
-            }
-            return `${cleaned}.json`;
-        }
-
-        function openExportJsonModal() {
-            const suggested = generateDefaultVersionFilename();
-            const input = document.getElementById('export-version-filename');
-            input.value = suggested;
-            document.getElementById('export-preview-filename').textContent = suggested;
-
-            const currentTitle = document.getElementById('design-title').value.trim() || 'Mi Mosaico Creativo';
-            const archived = getArchivedDesigns();
-            document.getElementById('export-summary-current').textContent = `${currentTitle} (${state.gridSize}×${state.gridSize})`;
-            document.getElementById('export-summary-count').textContent = `${archived.length} ${archived.length === 1 ? 'diseño' : 'diseños'}`;
-
-            const modal = document.getElementById('export-json-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            refreshIcons();
-
-            setTimeout(() => {
-                input.focus();
-                input.select();
-            }, 50);
-        }
-
-        function closeExportJsonModal() {
-            const modal = document.getElementById('export-json-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function confirmAndDownloadJson() {
-            const rawName = document.getElementById('export-version-filename').value;
-            const finalFilename = sanitizeJsonFilename(rawName);
-            const versionLabel = finalFilename.replace(/\.json$/i, '');
-
-            const currentTitle = document.getElementById('design-title').value.trim() || 'Mi Mosaico Creativo';
-            const archived = getArchivedDesigns();
-
-            const backupData = {
-                app: 'Mosaicos Creativos',
-                schemaVersion: 2,
-                versionName: versionLabel,
-                versionNumber: state.backupVersionCounter,
-                exportedAt: new Date().toISOString(),
-                currentDesign: {
-                    title: currentTitle,
-                    gridSize: state.gridSize,
-                    gridData: [...state.gridData],
-                    showGridLines: state.showGridLines
-                },
-                archivedDesigns: archived
-            };
-
-            const jsonString = JSON.stringify(backupData, null, 2);
-            const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', finalFilename);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-
-            // Incrementar correlativo para el próximo respaldo
-            state.backupVersionCounter += 1;
-            saveSessionToLocalStorage('Respaldo exportado');
-            closeExportJsonModal();
-            showToast(`Respaldo descargado: ${finalFilename}`, 'download');
-        }
-
-        function isValidDesignObject(obj) {
-            if (!obj || typeof obj !== 'object') return false;
-            const size = obj.gridSize === 30 ? 30 : (obj.gridSize === 15 ? 15 : null);
-            if (!size || !Array.isArray(obj.gridData) || obj.gridData.length !== size * size) return false;
-            return true;
-        }
-
-        function handleImportJsonFile(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                event.target.value = '';
-                let parsed;
-                try {
-                    parsed = JSON.parse(e.target.result);
-                } catch (err) {
-                    showToast('El archivo seleccionado no es un JSON válido', 'alert-circle');
-                    return;
-                }
-
-                // Validar estructura (soporta formato con currentDesign + archivedDesigns o array directo)
-                let importedCurrent = null;
-                let importedArchived = [];
-                const importedVersionLabel = (parsed && typeof parsed.versionName === 'string' && parsed.versionName.trim())
-                    ? parsed.versionName.trim()
-                    : file.name.replace(/\.json$/i, '');
-
-                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                    if (isValidDesignObject(parsed.currentDesign)) {
-                        importedCurrent = {
-                            title: (parsed.currentDesign.title || 'Diseño importado').trim(),
-                            gridSize: parsed.currentDesign.gridSize,
-                            gridData: parsed.currentDesign.gridData.map(h => /^#[0-9A-Fa-f]{6}$/.test(h) ? h.toUpperCase() : EMPTY_HEX),
-                            showGridLines: typeof parsed.currentDesign.showGridLines === 'boolean' ? parsed.currentDesign.showGridLines : true
-                        };
-                    }
-                    const rawList = Array.isArray(parsed.archivedDesigns)
-                        ? parsed.archivedDesigns
-                        : (Array.isArray(parsed.archivedDrawings) ? parsed.archivedDrawings : []);
-
-                    importedArchived = rawList.filter(isValidDesignObject).map((item, idx) => ({
-                        id: item.id || `imp_${Date.now()}_${idx}`,
-                        title: (item.title || `Diseño ${idx + 1}`).trim(),
-                        gridSize: item.gridSize,
-                        gridData: item.gridData.map(h => /^#[0-9A-Fa-f]{6}$/.test(h) ? h.toUpperCase() : EMPTY_HEX),
-                        savedAt: item.savedAt || item.date || new Date().toLocaleDateString('es-ES')
-                    }));
-                } else if (Array.isArray(parsed)) {
-                    importedArchived = parsed.filter(isValidDesignObject).map((item, idx) => ({
-                        id: item.id || `imp_${Date.now()}_${idx}`,
-                        title: (item.title || `Diseño ${idx + 1}`).trim(),
-                        gridSize: item.gridSize,
-                        gridData: item.gridData.map(h => /^#[0-9A-Fa-f]{6}$/.test(h) ? h.toUpperCase() : EMPTY_HEX),
-                        savedAt: item.savedAt || new Date().toLocaleDateString('es-ES')
-                    }));
-                }
-
-                if (!importedCurrent && importedArchived.length === 0) {
-                    showToast('No se encontraron diseños válidos dentro del JSON', 'alert-circle');
-                    return;
-                }
-
-                // Restaurar diseño actual si viene en el JSON
-                if (importedCurrent) {
-                    pushHistory();
-                    state.gridSize = importedCurrent.gridSize;
-                    state.gridData = [...importedCurrent.gridData];
-                    state.showGridLines = importedCurrent.showGridLines;
-                    document.getElementById('design-title').value = importedCurrent.title;
-                    document.getElementById('toggle-grid-lines').checked = state.showGridLines;
-                    updateSizeUI();
-                    renderBoard();
-                    updateColorCountsUI();
-                }
-
-                // Fusionar diseños archivados sin perder los existentes
-                if (importedArchived.length > 0) {
-                    const existing = getArchivedDesigns();
-                    const existingIds = new Set(existing.map(x => x.id));
-                    const merged = [...existing];
-                    importedArchived.forEach((item, idx) => {
-                        const safeItem = { ...item };
-                        if (existingIds.has(safeItem.id)) {
-                            safeItem.id = `${safeItem.id}_${Date.now()}_${idx}`;
-                        }
-                        existingIds.add(safeItem.id);
-                        merged.unshift(safeItem);
-                    });
-                    setArchivedDesigns(merged);
-                }
-
-                if (typeof parsed.versionNumber === 'number' && parsed.versionNumber >= state.backupVersionCounter) {
-                    state.backupVersionCounter = parsed.versionNumber + 1;
-                }
-
-                saveSessionToLocalStorage(`Importado: ${importedVersionLabel}`);
-                showToast(`Versión importada: "${importedVersionLabel}" (${importedArchived.length} archivados)`, 'upload');
-            };
-            reader.readAsText(file);
-        }
-
-        /**
-         * ============================================================================
-         * RESUMEN DE PEDIDO, WHATSAPP Y EXPORTACIÓN A PDF TAMAÑO CARTA
-         * ============================================================================
-         */
-        function buildWhatsAppOrderText() {
-            const title = document.getElementById('design-title').value.trim() || 'Mi Mosaico Creativo';
-            const note = document.getElementById('order-customer-note')?.value.trim();
-            const { totalSlots, usedTotal, items } = getColorBreakdown();
-
-            const lines = [
-                `🧩 *PEDIDO MOSAICOS CREATIVOS*`,
-                `🖼️ *Diseño:* ${title}`,
-                `📐 *Tablero:* ${state.gridSize} × ${state.gridSize} (${usedTotal} / ${totalSlots} teselas)`
-            ];
-
-            if (note) {
-                lines.push(`📝 *Nota:* ${note}`);
-            }
-
-            lines.push(``);
-            lines.push(`🎨 *DESGLOSE DE TESELAS POR COLOR:*`);
-
-            if (items.length === 0) {
-                lines.push(`• Sin teselas colocadas en el tablero`);
-            } else {
-                items.forEach(item => {
-                    lines.push(`• [${item.color.code}] ${item.color.name}: *${item.count} teselas*`);
-                });
-                lines.push(``);
-                lines.push(`✅ *TOTAL GENERAL:* ${usedTotal} teselas`);
-            }
-
-            return lines.join('\n');
-        }
-
-        function copyTextToClipboard(text) {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).catch(() => {});
-            }
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.left = '-9999px';
-            document.body.appendChild(ta);
-            ta.select();
-            let copied = false;
-            try {
-                copied = document.execCommand('copy');
-            } catch (e) {
-                copied = false;
-            }
-            document.body.removeChild(ta);
-            return copied;
-        }
-
-        function getWhatsAppLinks() {
-            const text = buildWhatsAppOrderText();
-            const encoded = encodeURIComponent(text);
-            const rawPhone = document.getElementById('order-whatsapp-phone')?.value || '';
-            const cleanPhone = rawPhone.replace(/\D/g, '');
-
-            const appHref = cleanPhone
-                ? `whatsapp://send?phone=${cleanPhone}&text=${encoded}`
-                : `whatsapp://send?text=${encoded}`;
-
-            const webHref = cleanPhone
-                ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encoded}`
-                : `https://api.whatsapp.com/send?text=${encoded}`;
-
-            return { text, appHref, webHref };
-        }
-
-        function refreshOrderModal() {
-            const title = document.getElementById('design-title').value.trim() || 'Mi Mosaico Creativo';
-            const { usedTotal, items } = getColorBreakdown();
-
-            document.getElementById('order-preview-img').src = generateThumbnailURL(state.gridSize, state.gridData);
-            document.getElementById('order-design-title').textContent = title;
-            document.getElementById('order-grid-info').textContent = `${state.gridSize} × ${state.gridSize} • ${usedTotal} teselas`;
-            document.getElementById('order-total-badge').textContent = `Total: ${usedTotal} teselas`;
-
-            const tbody = document.getElementById('order-table-body');
-            if (items.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="5" class="py-6 text-center text-slate-400 font-medium">
-                            Aún no has colocado teselas en el tablero.
-                        </td>
-                    </tr>
-                `;
-            } else {
-                tbody.innerHTML = items.map(item => `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-2 px-3 font-mono text-[11px] text-slate-500">${item.color.code}</td>
-                        <td class="py-2 px-3">
-                            <div class="flex items-center gap-2">
-                                <span class="w-4 h-4 rounded-none tile-rect ${item.color.metallic ? 'tile-metallic' : ''} border border-slate-400 flex-shrink-0" style="background-color: ${item.color.hex};"></span>
-                                <span class="text-slate-900">${item.color.name}</span>
-                            </div>
-                        </td>
-                        <td class="py-2 px-3 hidden sm:table-cell">
-                            <span class="text-[10px] px-2 py-0.5 rounded-full ${item.color.badge}">${item.color.family}</span>
-                        </td>
-                        <td class="py-2 px-3 text-right font-extrabold text-slate-900">${item.count}</td>
-                        <td class="py-2 px-3 text-right text-slate-500">${item.percentage}%</td>
-                    </tr>
-                `).join('');
-            }
-
-            const { appHref } = getWhatsAppLinks();
-            document.getElementById('btn-send-whatsapp').setAttribute('href', appHref);
-        }
-
-        function openOrderModal() {
-            refreshOrderModal();
-            const modal = document.getElementById('order-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            refreshIcons();
-        }
-
-        function closeOrderModal() {
-            const modal = document.getElementById('order-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function handleWhatsAppClick(e) {
-            const { text, appHref, webHref } = getWhatsAppLinks();
-            copyTextToClipboard(text);
-
-            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-            if (isMobile) {
-                e.currentTarget.setAttribute('href', appHref);
-                showToast('Abriendo WhatsApp (pedido copiado al portapapeles)', 'message-circle');
-                return;
-            }
-
-            e.preventDefault();
-            window.location.href = appHref;
-            setTimeout(() => {
-                window.open(webHref, '_blank', 'noopener,noreferrer');
-            }, 850);
-            showToast('Abriendo WhatsApp (texto copiado como respaldo)', 'message-circle');
-        }
-
-        function exportToLetterPDF() {
-            if (!window.jspdf || !window.jspdf.jsPDF) {
-                showToast('La librería PDF no está disponible sin conexión', 'alert-circle');
-                return;
-            }
-
-            try {
-                const { jsPDF } = window.jspdf;
-                const doc = new jsPDF({
-                    orientation: 'portrait',
-                    unit: 'mm',
-                    format: 'letter'
-                });
-
-                const pageWidth = 215.9;
-                const pageHeight = 279.4;
-                const title = document.getElementById('design-title').value.trim() || 'Mi Mosaico Creativo';
-                const dateStr = new Date().toLocaleDateString('es-ES', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                });
-
-                // Marco exterior limpio
-                doc.setDrawColor(203, 213, 225);
-                doc.setLineWidth(0.8);
-                doc.rect(10, 10, pageWidth - 20, pageHeight - 20, 'S');
-
-                // Encabezado
-                doc.setFillColor(248, 250, 252);
-                doc.rect(14, 14, pageWidth - 28, 24, 'F');
-
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(18);
-                doc.setTextColor(15, 23, 42);
-                doc.text(title, pageWidth / 2, 24, { align: 'center' });
-
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(9.5);
-                doc.setTextColor(100, 116, 139);
-                doc.text(`Mosaicos Creativos  •  Tablero ${state.gridSize} × ${state.gridSize} (Bordes rectos)  •  ${dateStr}`, pageWidth / 2, 32, { align: 'center' });
-
-                // Renderizado del mosaico en alta resolución con teselas de bordes rectos
-                const canvas = document.createElement('canvas');
-                const px = 1200;
-                canvas.width = px;
-                canvas.height = px;
-                const ctx = canvas.getContext('2d');
-
-                ctx.fillStyle = '#CBD5E1';
-                ctx.fillRect(0, 0, px, px);
-
-                const size = state.gridSize;
-                const gap = state.showGridLines ? (size === 30 ? 3 : 6) : 0;
-                const cell = (px - gap * (size + 1)) / size;
-
-                for (let i = 0; i < state.gridData.length; i++) {
-                    const r = Math.floor(i / size);
-                    const c = i % size;
-                    const x = gap + c * (cell + gap);
-                    const y = gap + r * (cell + gap);
-                    const hex = state.gridData[i];
-
-                    ctx.fillStyle = hex;
-                    ctx.fillRect(x, y, cell, cell);
-
-                    if (hex.toUpperCase() !== EMPTY_HEX) {
-                        ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
-                        ctx.lineWidth = 1.5;
-                        ctx.strokeRect(x, y, cell, cell);
-                    }
-                }
-
-                const imgData = canvas.toDataURL('image/png');
-                const printSize = 136;
-                const imgX = (pageWidth - printSize) / 2;
-                const imgY = 43;
-                doc.addImage(imgData, 'PNG', imgX, imgY, printSize, printSize);
-
-                // Tabla de conteo de teselas por color
-                const { totalSlots, usedTotal, items } = getColorBreakdown();
-                let cursorY = imgY + printSize + 9;
-
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(10.5);
-                doc.setTextColor(15, 23, 42);
-                doc.text(`Desglose de Teselas por Color — Total usado: ${usedTotal} / ${totalSlots} teselas`, 16, cursorY);
-
-                cursorY += 6;
-                if (items.length === 0) {
-                    doc.setFont('helvetica', 'italic');
-                    doc.setFontSize(9);
-                    doc.setTextColor(100, 116, 139);
-                    doc.text('Tablero sin teselas pintadas.', 16, cursorY);
-                } else {
-                    const cols = 3;
-                    const colW = (pageWidth - 32) / cols;
-                    items.forEach((item, idx) => {
-                        const col = idx % cols;
-                        const row = Math.floor(idx / cols);
-                        const x = 16 + col * colW;
-                        const y = cursorY + row * 6.5;
-
-                        if (y < pageHeight - 18) {
-                            const clean = item.color.hex.replace('#', '');
-                            const r = parseInt(clean.substring(0, 2), 16);
-                            const g = parseInt(clean.substring(2, 4), 16);
-                            const b = parseInt(clean.substring(4, 6), 16);
-
-                            doc.setFillColor(r, g, b);
-                            doc.setDrawColor(100, 116, 139);
-                            doc.setLineWidth(0.2);
-                            doc.rect(x, y - 3.2, 4, 4, 'FD');
-
-                            doc.setFont('helvetica', 'bold');
-                            doc.setFontSize(8);
-                            doc.setTextColor(30, 41, 59);
-                            doc.text(`${item.color.code} ${item.color.name}: ${item.count} teselas`, x + 5.5, y);
-                        }
-                    });
-                }
-
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(8);
-                doc.setTextColor(148, 163, 184);
-                doc.text('Generado con Mosaicos Creativos • Formato Carta', pageWidth / 2, pageHeight - 13, { align: 'center' });
-
-                const safeFile = title.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi, '_').replace(/^_|_$/g, '') || 'mosaico';
-                doc.save(`${safeFile}_carta.pdf`);
-                showToast('PDF tamaño Carta descargado', 'file-down');
-            } catch (err) {
-                console.error(err);
-                showToast('Error al generar el PDF', 'alert-circle');
-            }
-        }
-
-        /**
-         * ============================================================================
-         * DIÁLOGO DE CONFIRMACIÓN Y NOTIFICACIONES TOAST
-         * ============================================================================
-         */
-        let pendingConfirmAction = null;
-
-        function openConfirm(title, message, onYes) {
-            document.getElementById('confirm-modal-title').textContent = title;
-            document.getElementById('confirm-modal-msg').textContent = message;
-            pendingConfirmAction = onYes;
-            const modal = document.getElementById('confirm-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            refreshIcons();
-        }
-
-        function closeConfirm() {
-            const modal = document.getElementById('confirm-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            pendingConfirmAction = null;
-        }
-
-        let toastTimer = null;
-        function showToast(message, icon = 'check-circle-2') {
-            const box = document.getElementById('toast-box');
-            document.getElementById('toast-msg').textContent = message;
-            document.getElementById('toast-icon').setAttribute('data-lucide', icon);
-            refreshIcons();
-
-            box.classList.remove('opacity-0', 'translate-y-3');
-            box.classList.add('opacity-100', 'translate-y-0');
-
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                box.classList.remove('opacity-100', 'translate-y-0');
-                box.classList.add('opacity-0', 'translate-y-3');
-            }, 2800);
-        }
-
-        /**
-         * ============================================================================
-         * CONFIGURACIÓN DE TODOS LOS LISTENERS DE EVENTOS
-         * ============================================================================
-         */
-        function setupAllEvents() {
-            const board = document.getElementById('mosaic-board');
-
-            // Autoguardado del título
-            document.getElementById('design-title').addEventListener('input', () => {
-                saveSessionToLocalStorage('Autoguardado al día');
-            });
-
-            // Interacción Mouse en el tablero
-            board.addEventListener('mousedown', (e) => {
-                const tile = e.target.closest('.mosaic-tile');
-                if (!tile) return;
-                state.isDrawing = true;
-                state.strokeDirty = false;
-                applyToolAt(parseInt(tile.dataset.index, 10), true);
-            });
-
-            board.addEventListener('mouseover', (e) => {
-                if (!state.isDrawing) return;
-                const tile = e.target.closest('.mosaic-tile');
-                if (!tile) return;
-                applyToolAt(parseInt(tile.dataset.index, 10), false);
-            });
-
-            window.addEventListener('mouseup', () => {
-                if (state.isDrawing && state.strokeDirty) {
-                    saveSessionToLocalStorage('Autoguardado al día');
-                }
-                state.isDrawing = false;
-                state.strokeDirty = false;
-            });
-
-            // Interacción Táctil en el tablero
-            board.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                const touch = e.touches[0];
-                const el = document.elementFromPoint(touch.clientX, touch.clientY);
-                const tile = el ? el.closest('.mosaic-tile') : null;
-                if (!tile) return;
-                state.isDrawing = true;
-                state.strokeDirty = false;
-                applyToolAt(parseInt(tile.dataset.index, 10), true);
-            }, { passive: false });
-
-            board.addEventListener('touchmove', (e) => {
-                e.preventDefault();
-                if (!state.isDrawing) return;
-                const touch = e.touches[0];
-                const el = document.elementFromPoint(touch.clientX, touch.clientY);
-                const tile = el ? el.closest('.mosaic-tile') : null;
-                if (!tile) return;
-                applyToolAt(parseInt(tile.dataset.index, 10), false);
-            }, { passive: false });
-
-            window.addEventListener('touchend', () => {
-                if (state.isDrawing && state.strokeDirty) {
-                    saveSessionToLocalStorage('Autoguardado al día');
-                }
-                state.isDrawing = false;
-                state.strokeDirty = false;
-            });
-
-            // Cambio de tamaño 15x15 <-> 30x30 y botón rápido Convertir figura
-            document.getElementById('btn-size-15').addEventListener('click', () => requestGridSizeChange(15));
-            document.getElementById('btn-size-30').addEventListener('click', () => requestGridSizeChange(30));
-            document.getElementById('btn-quick-convert').addEventListener('click', () => {
-                const target = state.gridSize === 15 ? 30 : 15;
-                if (!hasActiveDrawing()) {
-                    executeBlankGrid(target);
-                } else {
-                    executeConvertFigure(target);
-                }
-            });
-
-            // Modal de decisión de cambio de tamaño
-            document.getElementById('btn-choice-convert').addEventListener('click', () => {
-                const target = state.pendingTargetSize;
-                document.getElementById('size-choice-modal').classList.add('hidden');
-                document.getElementById('size-choice-modal').classList.remove('flex');
-                if (target) executeConvertFigure(target);
-            });
-            document.getElementById('btn-choice-blank').addEventListener('click', () => {
-                const target = state.pendingTargetSize;
-                document.getElementById('size-choice-modal').classList.add('hidden');
-                document.getElementById('size-choice-modal').classList.remove('flex');
-                if (target) executeBlankGrid(target);
-            });
-            document.getElementById('btn-choice-cancel').addEventListener('click', () => {
-                document.getElementById('size-choice-modal').classList.add('hidden');
-                document.getElementById('size-choice-modal').classList.remove('flex');
-            });
-
-            // Herramientas de edición
-            document.querySelectorAll('.tool-btn').forEach(btn => {
-                btn.addEventListener('click', () => setTool(btn.dataset.tool));
-            });
-
-            document.getElementById('btn-undo').addEventListener('click', undo);
-            document.getElementById('btn-redo').addEventListener('click', redo);
-
-            document.addEventListener('keydown', (e) => {
-                if (e.target.tagName === 'INPUT') return;
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-                    e.preventDefault();
-                    if (e.shiftKey) redo();
-                    else undo();
-                } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-                    e.preventDefault();
-                    redo();
-                }
-            });
-
-            document.getElementById('btn-clear-board').addEventListener('click', () => {
-                if (!hasActiveDrawing()) {
-                    showToast('El tablero ya está vacío', 'info');
-                    return;
-                }
-                openConfirm(
-                    '¿Limpiar tablero?',
-                    'Se borrarán todas las teselas pintadas actualmente.',
-                    () => {
-                        pushHistory();
-                        state.gridData.fill(EMPTY_HEX);
-                        renderBoard();
-                        updateColorCountsUI();
-                        saveSessionToLocalStorage('Tablero limpiado');
-                        showToast('Tablero limpiado', 'trash-2');
-                    }
-                );
-            });
-
-            document.getElementById('toggle-grid-lines').addEventListener('change', (e) => {
-                state.showGridLines = e.target.checked;
-                renderBoard();
-                saveSessionToLocalStorage('Autoguardado al día');
-            });
-
-            // Filtros de paleta
-            document.querySelectorAll('.filter-tab').forEach(tab => {
-                tab.addEventListener('click', () => {
-                    state.paletteFilter = tab.dataset.filter;
-                    document.querySelectorAll('.filter-tab').forEach(t => {
-                        t.className = t.dataset.filter === state.paletteFilter
-                            ? 'filter-tab px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap bg-slate-900 text-white'
-                            : 'filter-tab px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200';
-                    });
-                    renderPalette();
-                });
-            });
-
-            // Archivo de diseños
-            document.getElementById('btn-archive-current').addEventListener('click', archiveCurrentDesign);
-            document.getElementById('btn-open-archive').addEventListener('click', openArchiveModal);
-            document.getElementById('btn-manage-archive-link').addEventListener('click', openArchiveModal);
-            document.getElementById('btn-close-archive-modal').addEventListener('click', closeArchiveModal);
-            document.getElementById('archive-modal').addEventListener('click', (e) => {
-                if (e.target.id === 'archive-modal') closeArchiveModal();
-            });
-
-            // Exportar / Importar Respaldo JSON con nombre de versión personalizable
-            document.getElementById('btn-open-export-json').addEventListener('click', openExportJsonModal);
-            document.getElementById('btn-modal-open-export').addEventListener('click', () => {
-                closeArchiveModal();
-                openExportJsonModal();
-            });
-            document.getElementById('btn-close-export-json').addEventListener('click', closeExportJsonModal);
-            document.getElementById('btn-cancel-export-json').addEventListener('click', closeExportJsonModal);
-            document.getElementById('export-version-filename').addEventListener('input', (e) => {
-                document.getElementById('export-preview-filename').textContent = sanitizeJsonFilename(e.target.value);
-            });
-            document.getElementById('export-version-filename').addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    confirmAndDownloadJson();
-                }
-            });
-            document.getElementById('btn-confirm-export-json').addEventListener('click', confirmAndDownloadJson);
-            document.getElementById('input-import-json').addEventListener('change', handleImportJsonFile);
-
-            // Resumen de Pedido, WhatsApp y PDF
-            document.getElementById('btn-open-order').addEventListener('click', openOrderModal);
-            document.getElementById('btn-open-order-secondary').addEventListener('click', openOrderModal);
-            document.getElementById('btn-close-order-modal').addEventListener('click', closeOrderModal);
-            document.getElementById('order-modal').addEventListener('click', (e) => {
-                if (e.target.id === 'order-modal') closeOrderModal();
-            });
-            document.getElementById('order-whatsapp-phone').addEventListener('input', refreshOrderModal);
-            document.getElementById('order-customer-note').addEventListener('input', refreshOrderModal);
-            document.getElementById('btn-send-whatsapp').addEventListener('click', handleWhatsAppClick);
-            document.getElementById('btn-copy-order-text').addEventListener('click', () => {
-                const ok = copyTextToClipboard(buildWhatsAppOrderText());
-                showToast(ok ? 'Texto del pedido copiado' : 'No se pudo copiar', ok ? 'copy' : 'alert-circle');
-            });
-            document.getElementById('btn-order-export-pdf').addEventListener('click', exportToLetterPDF);
-            document.getElementById('btn-export-pdf').addEventListener('click', exportToLetterPDF);
-
-            // Confirmación modal
-            document.getElementById('btn-confirm-no').addEventListener('click', closeConfirm);
-            document.getElementById('btn-confirm-yes').addEventListener('click', () => {
-                if (pendingConfirmAction) pendingConfirmAction();
-                closeConfirm();
-            });
-        }
-    </script>
+        state.isPainting = true;
+        applyToolAt(idx, false);
+      });
+
+      board.addEventListener("pointermove", (e) => {
+        if (!state.isPainting) return;
+        e.preventDefault();
+        const idx = getCellIndexFromEvent(e);
+        if (idx !== -1) applyToolAt(idx, true);
+      });
+
+      window.addEventListener("pointerup", () => {
+        state.isPainting = false;
+      });
+
+      // Herramientas
+      document.querySelectorAll(".tool-btn").forEach(btn => {
+        btn.addEventListener("click", () => setTool(btn.dataset.tool));
+      });
+
+      document.getElementById("btnUndo").addEventListener("click", () => {
+        if (state.undoStack.length === 0) return;
+        state.redoStack.push({ size: state.size, tiles: state.tiles.slice() });
+        const prev = state.undoStack.pop();
+        state.size = prev.size;
+        state.tiles = prev.tiles;
+        renderBoard();
+        saveToLocalStorage();
+      });
+
+      document.getElementById("btnRedo").addEventListener("click", () => {
+        if (state.redoStack.length === 0) return;
+        state.undoStack.push({ size: state.size, tiles: state.tiles.slice() });
+        const next = state.redoStack.pop();
+        state.size = next.size;
+        state.tiles = next.tiles;
+        renderBoard();
+        saveToLocalStorage();
+      });
+
+      document.getElementById("btnClearBoard").addEventListener("click", () => {
+        if (!state.tiles.some(Boolean)) return;
+        pushUndoSnapshot();
+        state.tiles = Array(state.size * state.size).fill(null);
+        renderBoard();
+        saveToLocalStorage();
+        showToast("Tablero limpiado");
+      });
+
+      document.getElementById("toggleGridLines").addEventListener("change", (e) => {
+        state.showGrid = e.target.checked;
+        document.getElementById("mosaicBoard").classList.toggle("show-grid", state.showGrid);
+        saveToLocalStorage();
+      });
+
+      // Nombre diseño
+      document.getElementById("designNameInput").addEventListener("input", (e) => {
+        state.designName = e.target.value;
+        saveToLocalStorage();
+      });
+
+      // Botones superiores
+      document.getElementById("btnNew").addEventListener("click", () => {
+        pushUndoSnapshot();
+        state.designName = "Nuevo Mosaico";
+        state.tiles = Array(state.size * state.size).fill(null);
+        state.accessories = {};
+        document.getElementById("designNameInput").value = state.designName;
+        renderBoard();
+        renderAccessories();
+        saveToLocalStorage();
+        showToast("Nuevo lienzo en blanco listo");
+      });
+
+      document.getElementById("btnSaveArchive").addEventListener("click", saveCurrentToArchive);
+      document.getElementById("btnOpenArchive").addEventListener("click", openArchiveModal);
+      document.getElementById("closeArchiveModal").addEventListener("click", () => document.getElementById("archiveModal").classList.add("hidden"));
+
+      document.getElementById("btnOrderSummary").addEventListener("click", openOrderSummaryModal);
+      document.getElementById("closeOrderModal").addEventListener("click", () => document.getElementById("orderModal").classList.add("hidden"));
+      document.getElementById("btnExportPdf").addEventListener("click", exportOrderPdfLetter);
+      document.getElementById("btnOrderPdf").addEventListener("click", exportOrderPdfLetter);
+      document.getElementById("btnSendWhatsApp").addEventListener("click", sendOrderViaWhatsApp);
+      document.getElementById("btnCopyOrderText").addEventListener("click", () => {
+        const text = buildWhatsAppOrderText();
+        if (navigator.clipboard) navigator.clipboard.writeText(text);
+        showToast("Resumen copiado al portapapeles");
+      });
+
+      // Cambio de tamaño / conversión
+      document.getElementById("btnSize15").addEventListener("click", () => openResizeDialog(15));
+      document.getElementById("btnSize30").addEventListener("click", () => openResizeDialog(30));
+      document.getElementById("btnConvertBoard").addEventListener("click", () => openResizeDialog(state.size));
+      document.getElementById("closeResizeModal").addEventListener("click", () => document.getElementById("resizeModal").classList.add("hidden"));
+
+      document.getElementById("btnResizeConvert").addEventListener("click", () => {
+        const target = state.pendingTargetSize;
+        if (!target) return;
+        pushUndoSnapshot();
+        state.tiles = convertTiles(state.tiles, state.size, target);
+        state.size = target;
+        renderBoard();
+        saveToLocalStorage();
+        document.getElementById("resizeModal").classList.add("hidden");
+        showToast(`Figura convertida a ${target} × ${target}`);
+      });
+
+      document.getElementById("btnResizeBlank").addEventListener("click", () => {
+        const target = state.pendingTargetSize;
+        if (!target) return;
+        pushUndoSnapshot();
+        state.size = target;
+        state.tiles = Array(target * target).fill(null);
+        renderBoard();
+        saveToLocalStorage();
+        document.getElementById("resizeModal").classList.add("hidden");
+        showToast(`Nuevo tablero en blanco ${target} × ${target}`);
+      });
+
+      // Respaldos JSON
+      document.getElementById("btnExportJson").addEventListener("click", openExportJsonDialog);
+      document.getElementById("closeExportJsonModal").addEventListener("click", () => document.getElementById("exportJsonModal").classList.add("hidden"));
+      document.getElementById("cancelExportJson").addEventListener("click", () => document.getElementById("exportJsonModal").classList.add("hidden"));
+      document.getElementById("confirmExportJson").addEventListener("click", executeExportJson);
+
+      document.getElementById("inputImportJson").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleImportJsonFile(file);
+        e.target.value = "";
+      });
+    }
+
+    // Arranque
+    loadFromLocalStorage();
+    document.getElementById("designNameInput").value = state.designName;
+    document.getElementById("toggleGridLines").checked = state.showGrid;
+    renderPalette();
+    renderAccessories();
+    renderBoard();
+    initEvents();
+  </script>
 </body>
 </html>
