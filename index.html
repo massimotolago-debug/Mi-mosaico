@@ -104,7 +104,7 @@
         </label>
         <input id="inputPhotoMosaic" type="file" accept="image/*" class="sr-only" />
 
-        <button id="btnSaveArchive" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+        <button id="btnSaveArchive" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm" title="Guarda el diseño en la lista de Archivados del navegador">
           <span>💾</span>
           <span>Guardar Diseño</span>
         </button>
@@ -144,8 +144,16 @@
           </div>
         </div>
 
-        <div class="bg-slate-100 p-2 sm:p-4 border border-slate-200">
-          <div id="mosaicBoard" class="mosaic-board show-grid" style="grid-template-columns: repeat(15, minmax(0, 1fr)); grid-template-rows: repeat(15, minmax(0, 1fr));"></div>
+        <div id="boardViewport" class="bg-slate-100 p-2 sm:p-4 border border-slate-200 overflow-hidden relative">
+          <div id="boardTransformLayer" style="transform-origin: center center; transition: transform 0.04s ease-out;">
+            <div id="mosaicBoard" class="mosaic-board show-grid" style="grid-template-columns: repeat(15, minmax(0, 1fr)); grid-template-rows: repeat(15, minmax(0, 1fr));"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 mt-2 text-[11px] text-slate-600">
+            <span>1 dedo: pintar · 2 dedos: mover o ampliar</span>
+            <button id="btnResetBoardView" type="button" class="hidden px-2 py-0.5 bg-white border border-slate-300 font-bold text-slate-800 hover:bg-slate-50">
+              Centrar vista
+            </button>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -934,7 +942,7 @@
         });
         saveState();
         updateStats();
-        showToast('Diseño "' + name + '" guardado en Archivados');
+        showToast('Diseño "' + name + '" guardado en Archivados (en este dispositivo)');
       }
 
       function drawMiniPreview(canvas, sz, tilesArr) {
@@ -1467,27 +1475,138 @@
 
       function bindEvents() {
         const board = document.getElementById("mosaicBoard");
-        if (board) {
+        const viewport = document.getElementById("boardViewport");
+        const transformLayer = document.getElementById("boardTransformLayer");
+        const btnResetView = document.getElementById("btnResetBoardView");
+
+        let viewScale = 1;
+        let viewPanX = 0;
+        let viewPanY = 0;
+        const activePointers = new Map();
+        let gestureStartDist = 0;
+        let gestureStartScale = 1;
+        let gestureStartMid = null;
+        let gestureStartPan = null;
+        let hasPushedStrokeUndo = false;
+
+        function applyBoardTransform() {
+          if (!transformLayer) return;
+          transformLayer.style.transform = "translate(" + viewPanX.toFixed(1) + "px, " + viewPanY.toFixed(1) + "px) scale(" + viewScale.toFixed(3) + ")";
+          if (btnResetView) {
+            const zoomedOrMoved = Math.abs(viewScale - 1) > 0.02 || Math.abs(viewPanX) > 2 || Math.abs(viewPanY) > 2;
+            btnResetView.classList.toggle("hidden", !zoomedOrMoved);
+          }
+        }
+
+        function resetBoardTransform() {
+          viewScale = 1;
+          viewPanX = 0;
+          viewPanY = 0;
+          applyBoardTransform();
+        }
+
+        if (btnResetView) {
+          btnResetView.addEventListener("click", resetBoardTransform);
+        }
+
+        function getTwoPointerMetrics() {
+          const pts = Array.from(activePointers.values());
+          if (pts.length < 2) return null;
+          const [p1, p2] = pts;
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+          return { dist, mid };
+        }
+
+        if (board && viewport) {
           const idxFromPoint = e => {
             const el = document.elementFromPoint(e.clientX, e.clientY);
             if (el && el.classList.contains("tile-cell")) return parseInt(el.dataset.index, 10);
             return -1;
           };
-          board.addEventListener("pointerdown", e => {
+
+          viewport.addEventListener("pointerdown", e => {
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (activePointers.size >= 2) {
+              // Switch to 2-finger pan/zoom and revert any accidental 1-finger stroke from this gesture
+              if (hasPushedStrokeUndo && state.undoStack.length > 0) {
+                const reverted = state.undoStack.pop();
+                state.size = reverted.size;
+                state.tiles = reverted.tiles;
+                hasPushedStrokeUndo = false;
+                renderBoard();
+                saveState();
+              }
+              state.isPainting = false;
+              const m = getTwoPointerMetrics();
+              if (m) {
+                gestureStartDist = m.dist;
+                gestureStartScale = viewScale;
+                gestureStartMid = m.mid;
+                gestureStartPan = { x: viewPanX, y: viewPanY };
+              }
+              e.preventDefault();
+              return;
+            }
+
+            // Single pointer on board cells
+            const targetCell = e.target && e.target.classList && e.target.classList.contains("tile-cell") ? e.target : null;
+            if (!targetCell) return;
             e.preventDefault();
-            const idx = idxFromPoint(e);
-            if (idx === -1) return;
-            if (state.tool === "brush" || state.tool === "eraser") pushUndo();
+            const idx = parseInt(targetCell.dataset.index, 10);
+            if (idx === -1 || isNaN(idx)) return;
+            if (state.tool === "brush" || state.tool === "eraser") {
+              pushUndo();
+              hasPushedStrokeUndo = true;
+            }
             state.isPainting = true;
             applyAtIndex(idx, false);
           });
-          board.addEventListener("pointermove", e => {
+
+          viewport.addEventListener("pointermove", e => {
+            if (!activePointers.has(e.pointerId)) return;
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (activePointers.size >= 2) {
+              e.preventDefault();
+              const m = getTwoPointerMetrics();
+              if (m && gestureStartMid && gestureStartPan) {
+                const rawScale = gestureStartScale * (m.dist / (gestureStartDist || 1));
+                viewScale = Math.max(1, Math.min(3.5, rawScale));
+                viewPanX = gestureStartPan.x + (m.mid.x - gestureStartMid.x);
+                viewPanY = gestureStartPan.y + (m.mid.y - gestureStartMid.y);
+                if (viewScale === 1) {
+                  viewPanX = 0;
+                  viewPanY = 0;
+                }
+                applyBoardTransform();
+              }
+              return;
+            }
+
             if (!state.isPainting) return;
             e.preventDefault();
             const idx = idxFromPoint(e);
             if (idx !== -1) applyAtIndex(idx, true);
           });
-          window.addEventListener("pointerup", () => { state.isPainting = false; });
+
+          const endPointer = e => {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size < 2) {
+              gestureStartMid = null;
+              gestureStartPan = null;
+            }
+            if (activePointers.size === 0) {
+              state.isPainting = false;
+              hasPushedStrokeUndo = false;
+            }
+          };
+
+          window.addEventListener("pointerup", endPointer);
+          window.addEventListener("pointercancel", endPointer);
         }
 
         document.querySelectorAll(".tool-btn").forEach(b => b.addEventListener("click", () => setTool(b.dataset.tool)));
