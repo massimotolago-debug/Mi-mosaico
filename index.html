@@ -178,8 +178,8 @@
           </label>
           <div class="flex items-center gap-2">
             <span class="text-slate-500">Color activo:</span>
-            <span id="activeColorBox" class="w-5 h-5 border border-slate-400 inline-block swatch-rect" style="background-color: #D32F2F;"></span>
-            <span id="activeColorName" class="font-bold text-slate-800">Rojo Carmesí</span>
+            <span id="activeColorBox" class="w-5 h-5 border border-slate-400 inline-block swatch-rect" style="background-color: #56BBD6;">6</span>
+            <span id="activeColorName" class="font-bold text-slate-800">#6 Heaven</span>
           </div>
         </div>
       </section>
@@ -206,8 +206,8 @@
 
         <div class="bg-white border border-slate-200 shadow-sm p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">🎨 Paleta de 38 Colores</h3>
-            <span class="text-xs font-semibold text-slate-500">38 tonos</span>
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">🎨 Paleta de 48 Colores</h3>
+            <span class="text-xs font-semibold text-slate-500">48 tonos (#1–#48)</span>
           </div>
           <div id="paletteGrid" class="grid grid-cols-7 sm:grid-cols-8 gap-1.5"></div>
         </div>
@@ -420,46 +420,296 @@
 
   <script>
     (function () {
-      const PALETTE_38 = [
-        { name: "Blanco Nieve", hex: "#FFFFFF" },
-        { name: "Marfil Crema", hex: "#FFF8E7" },
-        { name: "Arena Suave", hex: "#F3E5AB" },
-        { name: "Amarillo Sol", hex: "#FDD835" },
-        { name: "Amarillo Oro", hex: "#FFB300" },
-        { name: "Naranja Mandarina", hex: "#FB8C00" },
-        { name: "Naranja Terracota", hex: "#E65100" },
-        { name: "Salmón Coral", hex: "#FF8A65" },
-        { name: "Rojo Carmesí", hex: "#D32F2F" },
-        { name: "Rojo Burdeos", hex: "#8E0000" },
-        { name: "Rosa Pastel", hex: "#F8BBD0" },
-        { name: "Rosa Fucsia", hex: "#D81B60" },
-        { name: "Magenta Intenso", hex: "#AD1457" },
-        { name: "Lila Lavanda", hex: "#CE93D8" },
-        { name: "Violeta Real", hex: "#7B1FA2" },
-        { name: "Morado Profundo", hex: "#4A148C" },
-        { name: "Celeste Cielo", hex: "#81D4FA" },
-        { name: "Azul Turquesa", hex: "#00ACC1" },
-        { name: "Azul Cerúleo", hex: "#0288D1" },
-        { name: "Azul Cobalto", hex: "#1565C0" },
-        { name: "Azul Marino", hex: "#0D2B52" },
-        { name: "Verde Menta", hex: "#A5D6A7" },
-        { name: "Verde Lima", hex: "#7CB342" },
-        { name: "Verde Esmeralda", hex: "#2E7D32" },
-        { name: "Verde Bosque", hex: "#1B5E20" },
-        { name: "Verde Oliva", hex: "#6D7B2E" },
-        { name: "Agua Marina", hex: "#4DB6AC" },
-        { name: "Petróleo Oscuro", hex: "#004D40" },
-        { name: "Ocre Tierra", hex: "#C6842B" },
-        { name: "Café Canela", hex: "#8D6E63" },
-        { name: "Café Chocolate", hex: "#4E342E" },
-        { name: "Beige Piedra", hex: "#D7CCC8" },
-        { name: "Gris Perla", hex: "#E0E0E0" },
-        { name: "Gris Plata", hex: "#BDBDBD" },
-        { name: "Gris Acero", hex: "#757575" },
-        { name: "Gris Grafito", hex: "#424242" },
-        { name: "Negro Carbón", hex: "#18181B" },
-        { name: "Dorado Ocre", hex: "#D4AF37" }
-      ];
+      const PALETTE_48 = [
+        {
+                "code": 1,
+                "name": "#1 Glacial",
+                "shortName": "Glacial",
+                "hex": "#D6D7CF"
+        },
+        {
+                "code": 2,
+                "name": "#2 Ostion",
+                "shortName": "Ostion",
+                "hex": "#D0D0C6"
+        },
+        {
+                "code": 3,
+                "name": "#3 Hielo",
+                "shortName": "Hielo",
+                "hex": "#CFCFC6"
+        },
+        {
+                "code": 4,
+                "name": "#4 Grisperla",
+                "shortName": "Grisperla",
+                "hex": "#B6A698"
+        },
+        {
+                "code": 5,
+                "name": "#5 Petra",
+                "shortName": "Petra",
+                "hex": "#8D8F8C"
+        },
+        {
+                "code": 6,
+                "name": "#6 Heaven",
+                "shortName": "Heaven",
+                "hex": "#56BBD6"
+        },
+        {
+                "code": 7,
+                "name": "#7 Mediterraneo",
+                "shortName": "Mediterraneo",
+                "hex": "#239BB3"
+        },
+        {
+                "code": 8,
+                "name": "#8 Acapulco",
+                "shortName": "Acapulco",
+                "hex": "#1693B1"
+        },
+        {
+                "code": 9,
+                "name": "#9 Cancun",
+                "shortName": "Cancun",
+                "hex": "#09739A"
+        },
+        {
+                "code": 10,
+                "name": "#10 Lagoon",
+                "shortName": "Lagoon",
+                "hex": "#0C7DBB"
+        },
+        {
+                "code": 11,
+                "name": "#11 CobClaro",
+                "shortName": "CobClaro",
+                "hex": "#095FAA"
+        },
+        {
+                "code": 12,
+                "name": "#12 Cristal",
+                "shortName": "Cristal",
+                "hex": "#086E97"
+        },
+        {
+                "code": 13,
+                "name": "#13 Acero",
+                "shortName": "Acero",
+                "hex": "#0E7AB7"
+        },
+        {
+                "code": 14,
+                "name": "#14 Aaqua",
+                "shortName": "Aaqua",
+                "hex": "#138FB9"
+        },
+        {
+                "code": 15,
+                "name": "#15 Turquesa",
+                "shortName": "Turquesa",
+                "hex": "#377E8C"
+        },
+        {
+                "code": 16,
+                "name": "#16 Ixtapa",
+                "shortName": "Ixtapa",
+                "hex": "#227385"
+        },
+        {
+                "code": 17,
+                "name": "#17 AzMar",
+                "shortName": "AzMar",
+                "hex": "#03376F"
+        },
+        {
+                "code": 18,
+                "name": "#18 CobObs",
+                "shortName": "CobObs",
+                "hex": "#032464"
+        },
+        {
+                "code": 19,
+                "name": "#19 Azul K5",
+                "shortName": "Azul K5",
+                "hex": "#033785"
+        },
+        {
+                "code": 20,
+                "name": "#20 Infinity",
+                "shortName": "Infinity",
+                "hex": "#023383"
+        },
+        {
+                "code": 21,
+                "name": "#21 Marino",
+                "shortName": "Marino",
+                "hex": "#072C4F"
+        },
+        {
+                "code": 22,
+                "name": "#22 Symphony",
+                "shortName": "Symphony",
+                "hex": "#6C4E55"
+        },
+        {
+                "code": 23,
+                "name": "#23 Lila",
+                "shortName": "Lila",
+                "hex": "#946C60"
+        },
+        {
+                "code": 24,
+                "name": "#24 RosaPalido",
+                "shortName": "RosaPalido",
+                "hex": "#D3B9A2"
+        },
+        {
+                "code": 25,
+                "name": "#25 Negro",
+                "shortName": "Negro",
+                "hex": "#180302"
+        },
+        {
+                "code": 26,
+                "name": "#26 AmarilloB",
+                "shortName": "AmarilloB",
+                "hex": "#EFCB4D"
+        },
+        {
+                "code": 27,
+                "name": "#27 Durazno",
+                "shortName": "Durazno",
+                "hex": "#BE5B08"
+        },
+        {
+                "code": 28,
+                "name": "#28 Mandarina",
+                "shortName": "Mandarina",
+                "hex": "#CD3E09"
+        },
+        {
+                "code": 29,
+                "name": "#29 Bermellon",
+                "shortName": "Bermellon",
+                "hex": "#8C1006"
+        },
+        {
+                "code": 30,
+                "name": "#30 Escarlata",
+                "shortName": "Escarlata",
+                "hex": "#7F0C05"
+        },
+        {
+                "code": 31,
+                "name": "#31 Carmin",
+                "shortName": "Carmin",
+                "hex": "#551106"
+        },
+        {
+                "code": 32,
+                "name": "#32 Terra",
+                "shortName": "Terra",
+                "hex": "#BB651D"
+        },
+        {
+                "code": 33,
+                "name": "#33 Champagne",
+                "shortName": "Champagne",
+                "hex": "#D7BD9C"
+        },
+        {
+                "code": 34,
+                "name": "#34 Beige",
+                "shortName": "Beige",
+                "hex": "#CDAF7E"
+        },
+        {
+                "code": 35,
+                "name": "#35 Trigo",
+                "shortName": "Trigo",
+                "hex": "#C4873E"
+        },
+        {
+                "code": 36,
+                "name": "#36 Miel",
+                "shortName": "Miel",
+                "hex": "#834311"
+        },
+        {
+                "code": 37,
+                "name": "#37 MielObscuro",
+                "shortName": "MielObscuro",
+                "hex": "#210904"
+        },
+        {
+                "code": 38,
+                "name": "#38 Pistachio",
+                "shortName": "Pistachio",
+                "hex": "#BBCBC2"
+        },
+        {
+                "code": 39,
+                "name": "#39 Amazonia",
+                "shortName": "Amazonia",
+                "hex": "#6F9A9F"
+        },
+        {
+                "code": 40,
+                "name": "#40 Jade",
+                "shortName": "Jade",
+                "hex": "#316475"
+        },
+        {
+                "code": 41,
+                "name": "#41 Foresta",
+                "shortName": "Foresta",
+                "hex": "#282A28"
+        },
+        {
+                "code": 42,
+                "name": "#42 VerdeCaribe",
+                "shortName": "VerdeCaribe",
+                "hex": "#A0AA76"
+        },
+        {
+                "code": 43,
+                "name": "#43 Aralia",
+                "shortName": "Aralia",
+                "hex": "#9AB18A"
+        },
+        {
+                "code": 44,
+                "name": "#44 Cuernavaca",
+                "shortName": "Cuernavaca",
+                "hex": "#5A7B34"
+        },
+        {
+                "code": 45,
+                "name": "#45 Esmeralda",
+                "shortName": "Esmeralda",
+                "hex": "#3B4D1F"
+        },
+        {
+                "code": 46,
+                "name": "#46 Verde Agua",
+                "shortName": "Verde Agua",
+                "hex": "#374B3B"
+        },
+        {
+                "code": 47,
+                "name": "#47 Gris Obscuro",
+                "shortName": "Gris Obscuro",
+                "hex": "#7B7067"
+        },
+        {
+                "code": 48,
+                "name": "#48 Rosa intenso",
+                "shortName": "Rosa intenso",
+                "hex": "#C57164"
+        }
+];
 
       const SUGGESTED_ACCESSORIES = [
         { id: "marco", name: "Marco a Medida (Madera / Aluminio)", desc: "Ajustado al formato 15×15 o 30×30", unit: "unid." },
@@ -479,7 +729,7 @@
         designName: "Mi Mosaico Creativo",
         size: 15,
         tiles: new Array(225).fill(null),
-        activeColor: "#D32F2F",
+        activeColor: "#56BBD6",
         tool: "brush",
         showGrid: true,
         accessories: {},
@@ -502,7 +752,7 @@
 
       function getColorName(hex) {
         if (!hex) return "Vacío";
-        const found = PALETTE_38.find(c => c.hex.toUpperCase() === String(hex).toUpperCase());
+        const found = PALETTE_48.find(c => c.hex.toUpperCase() === String(hex).toUpperCase());
         return found ? found.name : String(hex).toUpperCase();
       }
 
@@ -561,7 +811,7 @@
             } else if (t.startsWith("#")) {
               out[i] = t.toUpperCase();
             } else {
-              const match = PALETTE_38.find(p => p.name.toLowerCase() === t.toLowerCase());
+              const match = PALETTE_48.find(p => p.name.toLowerCase() === t.toLowerCase());
               out[i] = match ? match.hex : null;
             }
           } else if (typeof cell === "object") {
@@ -601,17 +851,36 @@
         }
       }
 
+      function isLightColor(hex) {
+        const clean = String(hex || "").replace("#", "");
+        if (clean.length !== 6) return true;
+        const num = parseInt(clean, 16);
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        return lum > 145;
+      }
+
       function renderPalette() {
         const grid = document.getElementById("paletteGrid");
         if (!grid) return;
         grid.innerHTML = "";
-        PALETTE_38.forEach(item => {
+        PALETTE_48.forEach(item => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.title = item.name + " (" + item.hex + ")";
           const active = state.activeColor.toUpperCase() === item.hex.toUpperCase();
-          btn.className = "aspect-square w-full border swatch-rect transition " + (active ? "ring-2 ring-slate-900 ring-offset-1 border-slate-900 scale-105 z-10" : "border-slate-300 hover:scale-105");
+          const light = isLightColor(item.hex);
+          btn.className = "relative aspect-square w-full border swatch-rect transition flex items-center justify-center " + (active ? "ring-2 ring-slate-900 ring-offset-1 border-slate-900 scale-105 z-10" : "border-slate-300 hover:scale-105");
           btn.style.backgroundColor = item.hex;
+
+          const numSpan = document.createElement("span");
+          numSpan.className = "text-[10px] font-extrabold leading-none pointer-events-none " + (light ? "text-slate-900" : "text-white");
+          numSpan.style.textShadow = light ? "0 0 2px rgba(255,255,255,0.85)" : "0 0 2px rgba(0,0,0,0.85)";
+          numSpan.textContent = String(item.code || "");
+          btn.appendChild(numSpan);
+
           btn.addEventListener("click", () => {
             state.activeColor = item.hex;
             if (state.tool === "eraser" || state.tool === "picker") setTool("brush");
@@ -626,7 +895,12 @@
       function updateActiveColorLabel() {
         const box = document.getElementById("activeColorBox");
         const lbl = document.getElementById("activeColorName");
-        if (box) box.style.backgroundColor = state.activeColor;
+        if (box) {
+          box.style.backgroundColor = state.activeColor;
+          const found = PALETTE_48.find(c => c.hex.toUpperCase() === String(state.activeColor).toUpperCase());
+          box.textContent = found ? String(found.code) : "";
+          box.className = "w-6 h-5 border border-slate-400 inline-flex items-center justify-center text-[10px] font-extrabold swatch-rect " + (isLightColor(state.activeColor) ? "text-slate-900" : "text-white");
+        }
         if (lbl) lbl.textContent = getColorName(state.activeColor);
       }
 
@@ -1365,10 +1639,10 @@
       let photoComputedTiles = null;
 
       function nearestPaletteHex(r, g, b) {
-        let bestHex = PALETTE_38[0].hex;
+        let bestHex = PALETTE_48[0].hex;
         let bestDist = Infinity;
-        for (let i = 0; i < PALETTE_38.length; i++) {
-          const hex = PALETTE_38[i].hex;
+        for (let i = 0; i < PALETTE_48.length; i++) {
+          const hex = PALETTE_48[i].hex;
           const num = parseInt(hex.slice(1), 16);
           const pr = (num >> 16) & 255;
           const pg = (num >> 8) & 255;
