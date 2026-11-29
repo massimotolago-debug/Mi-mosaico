@@ -92,11 +92,17 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mt-4 pt-4 border-t border-slate-200">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-4 pt-4 border-t border-slate-200">
         <button id="btnNew" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm transition">
           <span>+</span>
           <span>Nuevo</span>
         </button>
+
+        <label for="inputPhotoMosaic" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm cursor-pointer">
+          <span>🖼️</span>
+          <span>Foto a Mosaico</span>
+        </label>
+        <input id="inputPhotoMosaic" type="file" accept="image/*" class="sr-only" />
 
         <button id="btnSaveArchive" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
           <span>💾</span>
@@ -237,6 +243,75 @@
       </div>
     </section>
 
+  </div>
+
+  <!-- MODAL FOTO A MOSAICO -->
+  <div id="photoModal" class="fixed inset-0 z-40 hidden bg-slate-950/60 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white border border-slate-300 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">🖼️ Convertir Fotografía a Mosaico</h3>
+          <p class="text-xs text-slate-500">Elige el tamaño del tablero y ajusta la nitidez/saturación antes de aplicar</p>
+        </div>
+        <button id="closePhotoModal" type="button" class="w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-lg">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div class="bg-slate-100 border border-slate-200 p-3 flex flex-col items-center justify-center gap-2">
+            <canvas id="photoPreviewCanvas" class="w-48 h-48 sm:w-56 sm:h-56 border-2 border-slate-400 bg-white swatch-rect"></canvas>
+            <span id="photoPreviewInfo" class="text-xs font-bold text-slate-600">Vista previa 15 × 15</span>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-extrabold uppercase text-slate-700 mb-2">Tamaño del mosaico</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="photoSize15" type="button" class="py-2.5 px-3 text-xs font-bold border bg-slate-900 text-white border-slate-900">
+                  15 × 15 <span class="block text-[11px] font-normal opacity-80">225 teselas</span>
+                </button>
+                <button id="photoSize30" type="button" class="py-2.5 px-3 text-xs font-bold border bg-white text-slate-800 border-slate-300 hover:bg-slate-50">
+                  30 × 30 <span class="block text-[11px] font-normal text-slate-500">900 teselas</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>Saturación de color</span>
+                <span id="photoSatVal">125%</span>
+              </div>
+              <input id="photoSatRange" type="range" min="60" max="180" value="125" class="w-full accent-slate-900">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>Contraste</span>
+                <span id="photoConVal">110%</span>
+              </div>
+              <input id="photoConRange" type="range" min="70" max="160" value="110" class="w-full accent-slate-900">
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <label for="inputPhotoMosaicModal" class="text-xs font-bold text-sky-700 hover:underline cursor-pointer">
+                ↻ Elegir otra foto...
+              </label>
+              <input id="inputPhotoMosaicModal" type="file" accept="image/*" class="sr-only" />
+              <span id="photoFileNameLabel" class="text-[11px] text-slate-500 truncate max-w-[160px]"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="cancelPhotoModal" type="button" class="px-4 py-2 text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 text-slate-800">
+          Cancelar
+        </button>
+        <button id="btnApplyPhotoMosaic" type="button" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+          ✓ Pasar al Tablero
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL ARCHIVADOS -->
@@ -1276,6 +1351,120 @@
         showToast("PDF tamaño Carta descargado");
       }
 
+
+      let photoSourceImg = null;
+      let photoTargetSize = 15;
+      let photoComputedTiles = null;
+
+      function nearestPaletteHex(r, g, b) {
+        let bestHex = PALETTE_38[0].hex;
+        let bestDist = Infinity;
+        for (let i = 0; i < PALETTE_38.length; i++) {
+          const hex = PALETTE_38[i].hex;
+          const num = parseInt(hex.slice(1), 16);
+          const pr = (num >> 16) & 255;
+          const pg = (num >> 8) & 255;
+          const pb = num & 255;
+          // Weighted Euclidean distance in RGB for perceptual closeness
+          const dr = r - pr;
+          const dg = g - pg;
+          const db = b - pb;
+          const dist = 0.30 * dr * dr + 0.59 * dg * dg + 0.11 * db * db;
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestHex = hex;
+          }
+        }
+        return bestHex;
+      }
+
+      function computeMosaicFromPhoto() {
+        if (!photoSourceImg) return;
+        const sz = photoTargetSize;
+        const satEl = document.getElementById("photoSatRange");
+        const conEl = document.getElementById("photoConRange");
+        const sat = satEl ? Number(satEl.value) : 125;
+        const con = conEl ? Number(conEl.value) : 110;
+
+        const off = document.createElement("canvas");
+        off.width = sz;
+        off.height = sz;
+        const ctx = off.getContext("2d");
+        ctx.clearRect(0, 0, sz, sz);
+        ctx.filter = "saturate(" + sat + "%) contrast(" + con + "%)";
+
+        // Center-crop square from source image
+        const iw = photoSourceImg.naturalWidth || photoSourceImg.width;
+        const ih = photoSourceImg.naturalHeight || photoSourceImg.height;
+        const side = Math.min(iw, ih);
+        const sx = Math.floor((iw - side) / 2);
+        const sy = Math.floor((ih - side) / 2);
+        ctx.drawImage(photoSourceImg, sx, sy, side, side, 0, 0, sz, sz);
+
+        const imgData = ctx.getImageData(0, 0, sz, sz).data;
+        const result = new Array(sz * sz).fill(null);
+
+        for (let i = 0; i < sz * sz; i++) {
+          const p = i * 4;
+          const a = imgData[p + 3];
+          if (a < 40) {
+            result[i] = null;
+            continue;
+          }
+          const r = imgData[p];
+          const g = imgData[p + 1];
+          const b = imgData[p + 2];
+          result[i] = nearestPaletteHex(r, g, b);
+        }
+
+        photoComputedTiles = result;
+
+        const prevCanvas = document.getElementById("photoPreviewCanvas");
+        if (prevCanvas) {
+          drawMiniPreview(prevCanvas, sz, result);
+        }
+        const infoEl = document.getElementById("photoPreviewInfo");
+        if (infoEl) {
+          const nonEmpty = result.filter(Boolean).length;
+          infoEl.textContent = "Vista previa " + sz + " × " + sz + " (" + nonEmpty + " teselas)";
+        }
+      }
+
+      function updatePhotoSizeButtons() {
+        const b15 = document.getElementById("photoSize15");
+        const b30 = document.getElementById("photoSize30");
+        if (!b15 || !b30) return;
+        if (photoTargetSize === 15) {
+          b15.className = "py-2.5 px-3 text-xs font-bold border bg-slate-900 text-white border-slate-900";
+          b30.className = "py-2.5 px-3 text-xs font-bold border bg-white text-slate-800 border-slate-300 hover:bg-slate-50";
+        } else {
+          b30.className = "py-2.5 px-3 text-xs font-bold border bg-slate-900 text-white border-slate-900";
+          b15.className = "py-2.5 px-3 text-xs font-bold border bg-white text-slate-800 border-slate-300 hover:bg-slate-50";
+        }
+      }
+
+      function handlePhotoFileSelected(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            photoSourceImg = img;
+            photoTargetSize = state.size === 30 ? 30 : 15;
+            updatePhotoSizeButtons();
+            const fnLabel = document.getElementById("photoFileNameLabel");
+            if (fnLabel) fnLabel.textContent = file.name || "Fotografía";
+            computeMosaicFromPhoto();
+            document.getElementById("photoModal").classList.remove("hidden");
+          };
+          img.onerror = function () {
+            showToast("No se pudo leer la imagen seleccionada.");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
       function bindEvents() {
         const board = document.getElementById("mosaicBoard");
         if (board) {
@@ -1412,6 +1601,64 @@
           e.target.value = "";
         });
       }
+
+
+        const photoInputMain = document.getElementById("inputPhotoMosaic");
+        if (photoInputMain) {
+          photoInputMain.addEventListener("change", e => {
+            const f = e.target.files && e.target.files[0];
+            if (f) handlePhotoFileSelected(f);
+            e.target.value = "";
+          });
+        }
+
+        const photoInputModal = document.getElementById("inputPhotoMosaicModal");
+        if (photoInputModal) {
+          photoInputModal.addEventListener("change", e => {
+            const f = e.target.files && e.target.files[0];
+            if (f) handlePhotoFileSelected(f);
+            e.target.value = "";
+          });
+        }
+
+        document.getElementById("photoSize15").addEventListener("click", () => {
+          photoTargetSize = 15;
+          updatePhotoSizeButtons();
+          computeMosaicFromPhoto();
+        });
+
+        document.getElementById("photoSize30").addEventListener("click", () => {
+          photoTargetSize = 30;
+          updatePhotoSizeButtons();
+          computeMosaicFromPhoto();
+        });
+
+        document.getElementById("photoSatRange").addEventListener("input", e => {
+          const lbl = document.getElementById("photoSatVal");
+          if (lbl) lbl.textContent = e.target.value + "%";
+          computeMosaicFromPhoto();
+        });
+
+        document.getElementById("photoConRange").addEventListener("input", e => {
+          const lbl = document.getElementById("photoConVal");
+          if (lbl) lbl.textContent = e.target.value + "%";
+          computeMosaicFromPhoto();
+        });
+
+        const closePhoto = () => document.getElementById("photoModal").classList.add("hidden");
+        document.getElementById("closePhotoModal").addEventListener("click", closePhoto);
+        document.getElementById("cancelPhotoModal").addEventListener("click", closePhoto);
+
+        document.getElementById("btnApplyPhotoMosaic").addEventListener("click", () => {
+          if (!photoComputedTiles) return;
+          pushUndo();
+          state.size = photoTargetSize;
+          state.tiles = photoComputedTiles.slice();
+          renderBoard();
+          saveState();
+          closePhoto();
+          showToast("Foto convertida a mosaico " + photoTargetSize + " × " + photoTargetSize);
+        });
 
       loadState();
       const nameInp = document.getElementById("designNameInput");
