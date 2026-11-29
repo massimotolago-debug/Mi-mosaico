@@ -1386,6 +1386,25 @@
         return bestHex;
       }
 
+      function applySaturationContrastPixel(r, g, b, satPct, conPct) {
+        const cFactor = conPct / 100;
+        let cr = (r - 128) * cFactor + 128;
+        let cg = (g - 128) * cFactor + 128;
+        let cb = (b - 128) * cFactor + 128;
+
+        const sFactor = satPct / 100;
+        const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb;
+        cr = lum + (cr - lum) * sFactor;
+        cg = lum + (cg - lum) * sFactor;
+        cb = lum + (cb - lum) * sFactor;
+
+        return [
+          Math.max(0, Math.min(255, Math.round(cr))),
+          Math.max(0, Math.min(255, Math.round(cg))),
+          Math.max(0, Math.min(255, Math.round(cb)))
+        ];
+      }
+
       function computeMosaicFromPhoto() {
         if (!photoSourceImg) return;
         const sz = photoTargetSize;
@@ -1394,35 +1413,51 @@
         const sat = satEl ? Number(satEl.value) : 125;
         const con = conEl ? Number(conEl.value) : 110;
 
+        const sampleScale = 4;
+        const workSize = sz * sampleScale;
         const off = document.createElement("canvas");
-        off.width = sz;
-        off.height = sz;
+        off.width = workSize;
+        off.height = workSize;
         const ctx = off.getContext("2d");
-        ctx.clearRect(0, 0, sz, sz);
-        ctx.filter = "saturate(" + sat + "%) contrast(" + con + "%)";
+        ctx.clearRect(0, 0, workSize, workSize);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
 
-        // Center-crop square from source image
         const iw = photoSourceImg.naturalWidth || photoSourceImg.width;
         const ih = photoSourceImg.naturalHeight || photoSourceImg.height;
         const side = Math.min(iw, ih);
         const sx = Math.floor((iw - side) / 2);
         const sy = Math.floor((ih - side) / 2);
-        ctx.drawImage(photoSourceImg, sx, sy, side, side, 0, 0, sz, sz);
+        ctx.drawImage(photoSourceImg, sx, sy, side, side, 0, 0, workSize, workSize);
 
-        const imgData = ctx.getImageData(0, 0, sz, sz).data;
+        const imgData = ctx.getImageData(0, 0, workSize, workSize).data;
         const result = new Array(sz * sz).fill(null);
 
-        for (let i = 0; i < sz * sz; i++) {
-          const p = i * 4;
-          const a = imgData[p + 3];
-          if (a < 40) {
-            result[i] = null;
-            continue;
+        for (let ty = 0; ty < sz; ty++) {
+          for (let tx = 0; tx < sz; tx++) {
+            let sumR = 0, sumG = 0, sumB = 0, sumA = 0, nSamples = 0;
+            for (let oy = 0; oy < sampleScale; oy++) {
+              for (let ox = 0; ox < sampleScale; ox++) {
+                const px = tx * sampleScale + ox;
+                const py = ty * sampleScale + oy;
+                const p = (py * workSize + px) * 4;
+                const a = imgData[p + 3];
+                if (a >= 40) {
+                  const [adjR, adjG, adjB] = applySaturationContrastPixel(imgData[p], imgData[p + 1], imgData[p + 2], sat, con);
+                  sumR += adjR;
+                  sumG += adjG;
+                  sumB += adjB;
+                  sumA += a;
+                  nSamples++;
+                }
+              }
+            }
+            if (nSamples === 0 || (sumA / nSamples) < 40) {
+              result[ty * sz + tx] = null;
+            } else {
+              result[ty * sz + tx] = nearestPaletteHex(sumR / nSamples, sumG / nSamples, sumB / nSamples);
+            }
           }
-          const r = imgData[p];
-          const g = imgData[p + 1];
-          const b = imgData[p + 2];
-          result[i] = nearestPaletteHex(r, g, b);
         }
 
         photoComputedTiles = result;
@@ -1434,7 +1469,7 @@
         const infoEl = document.getElementById("photoPreviewInfo");
         if (infoEl) {
           const nonEmpty = result.filter(Boolean).length;
-          infoEl.textContent = "Vista previa " + sz + " × " + sz + " (" + nonEmpty + " teselas)";
+          infoEl.textContent = "Vista previa " + sz + " × " + sz + " (" + nonEmpty + " teselas · Sat " + sat + "% · Cont " + con + "%)";
         }
       }
 
