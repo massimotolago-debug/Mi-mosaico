@@ -121,7 +121,7 @@
 
         <button id="btnExportPdf" type="button" class="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-3 py-2.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
           <span>📄</span>
-          <span>PDF Carta</span>
+          <span>Imprimir PDF</span>
         </button>
       </div>
     </header>
@@ -409,7 +409,7 @@
           📋 Copiar texto
         </button>
         <button id="btnOrderPdf" type="button" class="px-3.5 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">
-          📄 Descargar PDF Carta
+          📄 Descargar PDF (Diseño + Ficha)
         </button>
         <button id="btnSendWhatsApp" type="button" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
           💬 Enviar por WhatsApp
@@ -1543,30 +1543,31 @@
           return;
         }
         const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
         const d = getOrderSummaryData();
+        const is30 = d.size === 30;
 
-        doc.setFillColor(15, 23, 42);
-        doc.rect(0, 0, 215.9, 24, "F");
-        doc.setTextColor(255, 255, 255);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(15);
-        doc.text("MOSAICOS CREATIVOS - FICHA DE DISEÑO Y PEDIDO", 14, 15);
+        // Página 1: Carta (15x15) o Doble Carta / Tabloid (30x30) - Solo título e imagen limpia del mosaico
+        const page1Format = is30 ? "tabloid" : "letter";
+        const page1W = is30 ? 279.4 : 215.9;
+        const page1H = is30 ? 431.8 : 279.4;
 
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: page1Format });
+
+        // Título limpio centrado en la parte superior
         doc.setTextColor(15, 23, 42);
-        doc.setFontSize(11);
-        doc.text("Diseño: " + d.designName, 14, 33);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(9);
-        doc.text("Formato: " + d.size + " × " + d.size + " (Bordes rectos 90°) | Teselas: " + d.usedTiles + "/" + d.totalCapacity + " | Fecha: " + new Date().toLocaleDateString("es-CL"), 14, 39);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(is30 ? 22 : 17);
+        const titleY = is30 ? 28 : 22;
+        doc.text(d.designName, page1W / 2, titleY, { align: "center" });
 
-        const boardMm = 92;
-        const sx = 14;
-        const sy = 45;
+        // Tablero limpio centrado sin datos adicionales
+        const marginSide = is30 ? 17 : 18;
+        const maxBoardW = page1W - marginSide * 2;
+        const maxBoardH = page1H - (titleY + 14) - 20;
+        const boardMm = Math.min(maxBoardW, maxBoardH);
+        const sx = (page1W - boardMm) / 2;
+        const sy = titleY + 12 + (maxBoardH - boardMm) / 2;
         const cellMm = boardMm / d.size;
-        doc.setDrawColor(51, 65, 85);
-        doc.setLineWidth(0.4);
-        doc.rect(sx, sy, boardMm, boardMm);
 
         for (let r = 0; r < d.size; r++) {
           for (let c = 0; c < d.size; c++) {
@@ -1578,59 +1579,146 @@
               doc.setFillColor((bi >> 16) & 255, (bi >> 8) & 255, bi & 255);
               doc.rect(x, y, cellMm, cellMm, "F");
             }
-            doc.setDrawColor(203, 213, 225);
-            doc.setLineWidth(0.12);
-            doc.rect(x, y, cellMm, cellMm, "S");
+            if (state.showGrid) {
+              doc.setDrawColor(203, 213, 225);
+              doc.setLineWidth(is30 ? 0.12 : 0.18);
+              doc.rect(x, y, cellMm, cellMm, "S");
+            }
           }
         }
 
-        let ry = 48;
+        // Borde exterior recto del mosaico
+        doc.setDrawColor(51, 65, 85);
+        doc.setLineWidth(0.5);
+        doc.rect(sx, sy, boardMm, boardMm, "S");
+
+        // Página 2: Siempre tamaño Carta (Letter) con cantidades y colores de teselas y accesorios
+        doc.addPage("letter", "portrait");
+
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 215.9, 22, "F");
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(14);
+        doc.text("MOSAICOS CREATIVOS - DETALLE DE TESELAS Y ACCESORIOS", 14, 14);
+
+        doc.setTextColor(15, 23, 42);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(11);
-        doc.text("Accesorios Sugeridos", 114, ry);
-        ry += 6;
+        doc.text("Diseño: " + d.designName, 14, 31);
+
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9.5);
-        if (d.accessories.length) {
-          d.accessories.forEach(a => {
-            doc.text("• " + a.name + ": " + a.qty + " " + a.unit, 114, ry);
-            ry += 5.5;
-          });
-        } else {
-          doc.setTextColor(100, 116, 139);
-          doc.text("Sin accesorios seleccionados.", 114, ry);
-          doc.setTextColor(15, 23, 42);
-        }
+        const hojaLabel = is30 ? "Doble Carta (30 × 30)" : "Carta (15 × 15)";
+        doc.text(
+          "Formato tablero: " + d.size + " × " + d.size + " | Lámina impresión: " + hojaLabel +
+          " | Teselas: " + d.usedTiles + "/" + d.totalCapacity + " | Fecha: " + new Date().toLocaleDateString("es-CL"),
+          14, 37
+        );
 
-        let y = sy + boardMm + 12;
+        let y = 47;
         doc.setFont("helvetica", "bold");
         doc.setFontSize(11);
-        doc.text("Desglose de Teselas por Color", 14, y);
+        doc.text("1. Cantidad y Color de Teselas", 14, y);
         y += 6;
+
+        // Cabecera de tabla de colores
+        doc.setFillColor(241, 245, 249);
+        doc.rect(14, y - 4, 187.9, 6.5, "F");
         doc.setFontSize(9);
+        doc.setTextColor(51, 65, 85);
+        doc.text("Muestra", 16, y);
+        doc.text("Código y Nombre del Color", 34, y);
+        doc.text("Referencia Hex", 122, y);
+        doc.text("Cantidad", 172, y);
+        y += 6.5;
+
+        doc.setTextColor(15, 23, 42);
         if (!d.colors.length) {
           doc.setFont("helvetica", "normal");
-          doc.text("No hay teselas pintadas.", 14, y);
+          doc.text("No hay teselas pintadas en el diseño.", 16, y);
+          y += 8;
         } else {
           d.colors.forEach(c => {
-            if (y > 260) { doc.addPage(); y = 20; }
+            if (y > 255) {
+              doc.addPage("letter", "portrait");
+              y = 20;
+            }
             const bi = parseInt(c.hex.replace("#", ""), 16);
             doc.setFillColor((bi >> 16) & 255, (bi >> 8) & 255, bi & 255);
             doc.setDrawColor(100, 116, 139);
-            doc.rect(14, y - 3.5, 4.5, 4.5, "FD");
+            doc.setLineWidth(0.25);
+            doc.rect(16, y - 3.6, 5, 4.6, "FD");
+
             doc.setFont("helvetica", "bold");
-            doc.text(c.name, 21, y);
+            doc.text(c.name, 34, y);
             doc.setFont("helvetica", "normal");
-            doc.text("(" + c.hex + ")", 68, y);
+            doc.setTextColor(100, 116, 139);
+            doc.text(c.hex, 122, y);
+            doc.setTextColor(15, 23, 42);
             doc.setFont("helvetica", "bold");
-            doc.text(c.count + " teselas", 110, y);
-            y += 6;
+            doc.text(c.count + " teselas", 172, y);
+
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.15);
+            doc.line(14, y + 2, 201.9, y + 2);
+            y += 6.5;
           });
+
+          // Total de teselas
+          y += 1.5;
+          doc.setFont("helvetica", "bold");
+          doc.text("Total de teselas requeridas:", 115, y);
+          doc.text(d.usedTiles + " teselas", 172, y);
+          y += 10;
         }
 
-        const fname = (d.designName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "mosaico-creativo") + "-carta.pdf";
+        if (y > 240) {
+          doc.addPage("letter", "portrait");
+          y = 20;
+        }
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text("2. Accesorios Seleccionados", 14, y);
+        y += 6;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+
+        if (d.accessories.length) {
+          d.accessories.forEach(a => {
+            if (y > 262) {
+              doc.addPage("letter", "portrait");
+              y = 20;
+            }
+            doc.setFont("helvetica", "bold");
+            doc.text("• " + a.name + ":", 16, y);
+            doc.setFont("helvetica", "normal");
+            doc.text(a.qty + " " + a.unit, 135, y);
+            y += 6;
+          });
+        } else {
+          doc.setTextColor(100, 116, 139);
+          doc.text("Sin accesorios seleccionados.", 16, y);
+          doc.setTextColor(15, 23, 42);
+          y += 6;
+        }
+
+        const noteEl = document.getElementById("orderNotesInput");
+        const notes = (noteEl && noteEl.value ? noteEl.value : "").trim();
+        if (notes) {
+          y += 4;
+          doc.setFont("helvetica", "bold");
+          doc.text("Notas del pedido:", 14, y);
+          y += 5;
+          doc.setFont("helvetica", "normal");
+          doc.text(notes, 16, y, { maxWidth: 184 });
+        }
+
+        const suffix = is30 ? "-doble-carta.pdf" : "-carta.pdf";
+        const fname = (d.designName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "mosaico-creativo") + suffix;
         doc.save(fname);
-        showToast("PDF tamaño Carta descargado");
+        showToast("PDF generado: Hoja 1 (" + (is30 ? "Doble Carta" : "Carta") + ") + Hoja 2 (Detalle Carta)");
       }
 
 
