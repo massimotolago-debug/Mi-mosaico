@@ -98,11 +98,11 @@
           <span>Nuevo</span>
         </button>
 
-        <label for="inputPhotoMosaic" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm cursor-pointer">
+        <button id="btnOpenPhotoPicker" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm cursor-pointer">
           <span>🖼️</span>
           <span>Foto a Mosaico</span>
-        </label>
-        <input id="inputPhotoMosaic" type="file" accept="image/*" class="sr-only" />
+        </button>
+        <input id="inputPhotoMosaic" type="file" accept="image/*" style="display:none" />
 
         <button id="btnSaveArchive" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm" title="Guarda el diseño en la lista de Archivados del navegador">
           <span>💾</span>
@@ -286,10 +286,18 @@
 
             <div>
               <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>Brillo</span>
+                <span id="photoBriVal">100%</span>
+              </div>
+              <input id="photoBriRange" type="range" min="50" max="160" value="100" class="w-full accent-slate-900">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
                 <span>Saturación de color</span>
                 <span id="photoSatVal">125%</span>
               </div>
-              <input id="photoSatRange" type="range" min="60" max="180" value="125" class="w-full accent-slate-900">
+              <input id="photoSatRange" type="range" min="50" max="180" value="125" class="w-full accent-slate-900">
             </div>
 
             <div>
@@ -297,14 +305,13 @@
                 <span>Contraste</span>
                 <span id="photoConVal">110%</span>
               </div>
-              <input id="photoConRange" type="range" min="70" max="160" value="110" class="w-full accent-slate-900">
+              <input id="photoConRange" type="range" min="60" max="160" value="110" class="w-full accent-slate-900">
             </div>
 
             <div class="flex items-center justify-between gap-2 pt-1">
-              <label for="inputPhotoMosaicModal" class="text-xs font-bold text-sky-700 hover:underline cursor-pointer">
+              <button id="btnChangePhotoModal" type="button" class="text-xs font-bold text-sky-700 hover:underline cursor-pointer bg-transparent border-0 p-0">
                 ↻ Elegir otra foto...
-              </label>
-              <input id="inputPhotoMosaicModal" type="file" accept="image/*" class="sr-only" />
+              </button>
               <span id="photoFileNameLabel" class="text-[11px] text-slate-500 truncate max-w-[160px]"></span>
             </div>
           </div>
@@ -1748,11 +1755,16 @@
         return bestHex;
       }
 
-      function applySaturationContrastPixel(r, g, b, satPct, conPct) {
+      function applyBrightnessSaturationContrastPixel(r, g, b, briPct, satPct, conPct) {
+        const bFactor = briPct / 100;
+        let br = r * bFactor;
+        let bg = g * bFactor;
+        let bb = b * bFactor;
+
         const cFactor = conPct / 100;
-        let cr = (r - 128) * cFactor + 128;
-        let cg = (g - 128) * cFactor + 128;
-        let cb = (b - 128) * cFactor + 128;
+        let cr = (br - 128) * cFactor + 128;
+        let cg = (bg - 128) * cFactor + 128;
+        let cb = (bb - 128) * cFactor + 128;
 
         const sFactor = satPct / 100;
         const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb;
@@ -1770,8 +1782,10 @@
       function computeMosaicFromPhoto() {
         if (!photoSourceImg) return;
         const sz = photoTargetSize;
+        const briEl = document.getElementById("photoBriRange");
         const satEl = document.getElementById("photoSatRange");
         const conEl = document.getElementById("photoConRange");
+        const bri = briEl ? Number(briEl.value) : 100;
         const sat = satEl ? Number(satEl.value) : 125;
         const con = conEl ? Number(conEl.value) : 110;
 
@@ -1805,7 +1819,7 @@
                 const p = (py * workSize + px) * 4;
                 const a = imgData[p + 3];
                 if (a >= 40) {
-                  const [adjR, adjG, adjB] = applySaturationContrastPixel(imgData[p], imgData[p + 1], imgData[p + 2], sat, con);
+                  const [adjR, adjG, adjB] = applyBrightnessSaturationContrastPixel(imgData[p], imgData[p + 1], imgData[p + 2], bri, sat, con);
                   sumR += adjR;
                   sumG += adjG;
                   sumB += adjB;
@@ -1831,7 +1845,7 @@
         const infoEl = document.getElementById("photoPreviewInfo");
         if (infoEl) {
           const nonEmpty = result.filter(Boolean).length;
-          infoEl.textContent = "Vista previa " + sz + " × " + sz + " (" + nonEmpty + " teselas · Sat " + sat + "% · Cont " + con + "%)";
+          infoEl.textContent = "Vista previa " + sz + " × " + sz + " (" + nonEmpty + " teselas · Bri " + bri + "% · Sat " + sat + "% · Cont " + con + "%)";
         }
       }
 
@@ -1850,24 +1864,38 @@
 
       function handlePhotoFileSelected(file) {
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function (ev) {
+        const onImageReady = function (img) {
+          photoSourceImg = img;
+          photoTargetSize = state.size === 30 ? 30 : 15;
+          updatePhotoSizeButtons();
+          const fnLabel = document.getElementById("photoFileNameLabel");
+          if (fnLabel) fnLabel.textContent = file.name || "Fotografía";
+          computeMosaicFromPhoto();
+          document.getElementById("photoModal").classList.remove("hidden");
+        };
+
+        if (window.URL && URL.createObjectURL) {
+          const objUrl = URL.createObjectURL(file);
           const img = new Image();
           img.onload = function () {
-            photoSourceImg = img;
-            photoTargetSize = state.size === 30 ? 30 : 15;
-            updatePhotoSizeButtons();
-            const fnLabel = document.getElementById("photoFileNameLabel");
-            if (fnLabel) fnLabel.textContent = file.name || "Fotografía";
-            computeMosaicFromPhoto();
-            document.getElementById("photoModal").classList.remove("hidden");
+            URL.revokeObjectURL(objUrl);
+            onImageReady(img);
           };
           img.onerror = function () {
-            showToast("No se pudo leer la imagen seleccionada.");
+            URL.revokeObjectURL(objUrl);
+            showToast("Formato de imagen no compatible en este navegador. Usa JPG o PNG.");
           };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+          img.src = objUrl;
+        } else {
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () { onImageReady(img); };
+            img.onerror = function () { showToast("No se pudo leer la imagen seleccionada."); };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
       }
 
       function bindEvents() {
@@ -2120,20 +2148,27 @@
 
 
         const photoInputMain = document.getElementById("inputPhotoMosaic");
+        const btnOpenPhotoPicker = document.getElementById("btnOpenPhotoPicker");
+        const btnChangePhotoModal = document.getElementById("btnChangePhotoModal");
+
+        if (btnOpenPhotoPicker && photoInputMain) {
+          btnOpenPhotoPicker.addEventListener("click", () => {
+            photoInputMain.value = "";
+            photoInputMain.click();
+          });
+        }
+
+        if (btnChangePhotoModal && photoInputMain) {
+          btnChangePhotoModal.addEventListener("click", () => {
+            photoInputMain.value = "";
+            photoInputMain.click();
+          });
+        }
+
         if (photoInputMain) {
           photoInputMain.addEventListener("change", e => {
             const f = e.target.files && e.target.files[0];
             if (f) handlePhotoFileSelected(f);
-            e.target.value = "";
-          });
-        }
-
-        const photoInputModal = document.getElementById("inputPhotoMosaicModal");
-        if (photoInputModal) {
-          photoInputModal.addEventListener("change", e => {
-            const f = e.target.files && e.target.files[0];
-            if (f) handlePhotoFileSelected(f);
-            e.target.value = "";
           });
         }
 
@@ -2146,6 +2181,12 @@
         document.getElementById("photoSize30").addEventListener("click", () => {
           photoTargetSize = 30;
           updatePhotoSizeButtons();
+          computeMosaicFromPhoto();
+        });
+
+        document.getElementById("photoBriRange").addEventListener("input", e => {
+          const lbl = document.getElementById("photoBriVal");
+          if (lbl) lbl.textContent = e.target.value + "%";
           computeMosaicFromPhoto();
         });
 
