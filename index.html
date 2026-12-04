@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -76,7 +77,7 @@
                 Autoguardado activo
               </span>
             </div>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Estudio de Diseño, Archivos y Pedidos</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Estudio de Diseño, Archivos, Cotizador y Pedidos</p>
           </div>
         </div>
 
@@ -92,34 +93,39 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-4 pt-4 border-t border-slate-200">
-        <button id="btnNew" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm transition">
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mt-4 pt-4 border-t border-slate-200">
+        <button id="btnNew" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm transition">
           <span>+</span>
           <span>Nuevo</span>
         </button>
 
-        <button id="btnOpenPhotoPicker" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm cursor-pointer">
+        <button id="btnOpenPhotoPicker" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm cursor-pointer">
           <span>🖼️</span>
           <span>Foto a Mosaico</span>
         </button>
         <input id="inputPhotoMosaic" type="file" accept="image/*" style="display:none" />
 
-        <button id="btnSaveArchive" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm" title="Guarda el diseño en la lista de Archivados del navegador">
+        <button id="btnSaveArchive" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm" title="Guarda el diseño en la lista de Archivados del navegador">
           <span>💾</span>
           <span>Guardar Diseño</span>
         </button>
 
-        <button id="btnOpenArchive" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm transition shadow-sm">
+        <button id="btnOpenArchive" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm transition shadow-sm">
           <span>📁</span>
           <span>Archivados (<span id="archiveCount">0</span>)</span>
         </button>
 
-        <button id="btnOrderSummary" type="button" class="flex items-center justify-center gap-2 px-3 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+        <button id="btnQuote" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-bold text-xs sm:text-sm transition shadow-sm">
+          <span>💰</span>
+          <span>Cotizador</span>
+        </button>
+
+        <button id="btnOrderSummary" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
           <span>📋</span>
           <span>Resumen Pedido</span>
         </button>
 
-        <button id="btnExportPdf" type="button" class="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-3 py-2.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+        <button id="btnExportPdf" type="button" class="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3 py-2.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
           <span>📄</span>
           <span>Imprimir PDF</span>
         </button>
@@ -217,7 +223,7 @@
             <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">🛠️ Accesorios Sugeridos</h3>
             <span id="accessoriesCountBadge" class="text-xs font-bold px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200">0 selec.</span>
           </div>
-          <p class="text-xs text-slate-500">Complementa tu proyecto; se incluirán en el Resumen de Pedido, WhatsApp y PDF.</p>
+          <p class="text-xs text-slate-500">Complementa tu proyecto; se incluirán en el Cotizador, Resumen de Pedido, WhatsApp y PDF.</p>
           <div id="accessoriesList" class="space-y-2"></div>
         </div>
 
@@ -226,7 +232,7 @@
             <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">🗄️ Respaldos JSON</h3>
             <span id="nextVersionBadge" class="text-xs font-bold px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300">Próx: v1</span>
           </div>
-          <p class="text-xs text-slate-500">Exporta tus diseños archivados con nombre de versión único o restaura un respaldo previo (compatible con versiones anteriores).</p>
+          <p class="text-xs text-slate-500">Exporta tus diseños archivados con nombre de versión único o restaura un respaldo previo.</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button id="btnExportJson" type="button" class="w-full py-2.5 px-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm transition">
               ⬇ Exportar respaldo (.json)
@@ -251,6 +257,110 @@
       </div>
     </section>
 
+  </div>
+
+  <!-- MODAL COTIZADOR Y SOLICITUD DE PEDIDO -->
+  <div id="quoteModal" class="fixed inset-0 z-40 hidden bg-slate-950/60 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white border border-slate-300 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-teal-950 text-white">
+        <div>
+          <h3 class="text-lg font-extrabold">💰 Cotizador Mosaicos Creativos</h3>
+          <p class="text-xs text-teal-200">Presupuesto referencial del diseño y accesorios (sin despacho)</p>
+        </div>
+        <button id="closeQuoteModal" type="button" class="w-9 h-9 bg-teal-900 hover:bg-teal-800 text-white font-bold text-lg">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="bg-slate-100 border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] uppercase font-bold text-slate-500">Diseño a Cotizar</div>
+            <div id="quoteDesignName" class="text-base font-extrabold text-slate-900">Mi Mosaico Creativo</div>
+          </div>
+          <div class="text-right">
+            <div id="quoteFormatText" class="text-xs font-bold text-slate-700">Formato: 15 × 15</div>
+            <div id="quoteCountsText" class="text-xs text-slate-500">0 teselas · 0 accesorios</div>
+          </div>
+        </div>
+
+        <!-- RESUMEN SOLO VALOR NETO + IVA PARA EL CLIENTE -->
+        <div class="border-2 border-teal-600 bg-teal-50/40 p-4 space-y-2.5">
+          <div class="flex items-center justify-between text-sm text-slate-700">
+            <span class="font-semibold">Valor Final Neto (Materiales y Accesorios):</span>
+            <span id="quoteNetAmount" class="font-extrabold text-slate-900">$0</span>
+          </div>
+          <div class="flex items-center justify-between text-sm text-slate-700">
+            <span class="font-semibold">IVA (19%):</span>
+            <span id="quoteVatAmount" class="font-extrabold text-slate-900">$0</span>
+          </div>
+          <div class="border-t border-teal-300 pt-2.5 flex items-center justify-between text-base sm:text-lg">
+            <span class="font-extrabold text-teal-950">TOTAL PRESUPUESTO (IVA incluido):</span>
+            <span id="quoteTotalAmount" class="font-black text-teal-700 text-xl">$0</span>
+          </div>
+          <p class="text-[11px] text-slate-500 pt-1">
+            * Valor válido para los materiales y accesorios seleccionados. El costo de despacho se cotizará según la dirección indicada al confirmar el pedido.
+          </p>
+        </div>
+
+        <!-- PASO 1: ACEPTAR PRESUPUESTO -->
+        <div id="quoteAcceptBox" class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 p-3.5">
+          <div class="text-xs text-slate-600">
+            ¿Estás conforme con el presupuesto? Completa tus datos para generar la planilla Excel valorizada y enviar tu pedido.
+          </div>
+          <button id="btnAcceptBudget" type="button" class="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow-sm shrink-0">
+            ✓ Aceptar Presupuesto y Pedir
+          </button>
+        </div>
+
+        <!-- PASO 2: FORMULARIO DEL COMPRADOR (SE DESPLIEGA AL ACEPTAR) -->
+        <form id="buyerOrderForm" class="hidden space-y-3 border-t-2 border-slate-200 pt-4">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">📦 Datos del Solicitante para Despacho</h4>
+            <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5">Campos obligatorios</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="buyerFullName" class="block text-xs font-bold text-slate-700 mb-1">Nombre Completo *</label>
+              <input id="buyerFullName" type="text" required placeholder="Ej: María Fernanda González" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label for="buyerEmail" class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico *</label>
+              <input id="buyerEmail" type="email" required placeholder="Ej: cliente@correo.cl" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label for="buyerPhone" class="block text-xs font-bold text-slate-700 mb-1">Celular o WhatsApp *</label>
+              <input id="buyerPhone" type="tel" required placeholder="Ej: +56 9 8765 4321" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label for="buyerAddress" class="block text-xs font-bold text-slate-700 mb-1">Dirección de Envío (Calle, N°, Comuna, Ciudad) *</label>
+              <input id="buyerAddress" type="text" required placeholder="Ej: Av. Larraín 5862, La Reina, Santiago" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950 space-y-1">
+            <div class="font-bold">¿Qué ocurrirá al confirmar el pedido?</div>
+            <p>1. Se descargará automáticamente la <strong>planilla Excel valorizada (.xlsx)</strong> con tus datos, el detalle de materiales y el total Neto + IVA.</p>
+            <p>2. Se descargará la imagen del diseño del mosaico (<code class="bg-amber-100 px-1">.png</code>) y se abrirá tu correo dirigido a <strong>pclementelagos@gmail.com</strong> con el listado completo para que adjuntes ambos archivos y solicites el valor con despacho incluido.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+            <button id="btnDownloadValuedExcelOnly" type="button" class="px-3.5 py-2.5 text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 text-slate-800">
+              📊 Solo Descargar Excel Valorizado
+            </button>
+            <button id="btnSubmitOrderEmail" type="submit" class="px-4 py-2.5 text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+              ✉️ Generar Excel y Enviar Pedido a Mosaicos Creativos
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <span class="text-[11px] text-slate-500">Destino pedidos: <strong>pclementelagos@gmail.com</strong></span>
+        <button id="btnCloseQuoteBottom" type="button" class="px-4 py-1.5 text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 text-slate-800">
+          Cerrar
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL FOTO A MOSAICO -->
@@ -427,303 +537,128 @@
 
   <script>
     (function () {
-      const PALETTE_48 = [
-        {
-                "code": 1,
-                "name": "#1 Glacial",
-                "shortName": "Glacial",
-                "hex": "#D6D7CF"
-        },
-        {
-                "code": 2,
-                "name": "#2 Ostion",
-                "shortName": "Ostion",
-                "hex": "#D0D0C6"
-        },
-        {
-                "code": 3,
-                "name": "#3 Hielo",
-                "shortName": "Hielo",
-                "hex": "#CFCFC6"
-        },
-        {
-                "code": 4,
-                "name": "#4 Grisperla",
-                "shortName": "Grisperla",
-                "hex": "#B6A698"
-        },
-        {
-                "code": 5,
-                "name": "#5 Petra",
-                "shortName": "Petra",
-                "hex": "#8D8F8C"
-        },
-        {
-                "code": 6,
-                "name": "#6 Heaven",
-                "shortName": "Heaven",
-                "hex": "#56BBD6"
-        },
-        {
-                "code": 7,
-                "name": "#7 Mediterraneo",
-                "shortName": "Mediterraneo",
-                "hex": "#239BB3"
-        },
-        {
-                "code": 8,
-                "name": "#8 Acapulco",
-                "shortName": "Acapulco",
-                "hex": "#1693B1"
-        },
-        {
-                "code": 9,
-                "name": "#9 Cancun",
-                "shortName": "Cancun",
-                "hex": "#09739A"
-        },
-        {
-                "code": 10,
-                "name": "#10 Lagoon",
-                "shortName": "Lagoon",
-                "hex": "#0C7DBB"
-        },
-        {
-                "code": 11,
-                "name": "#11 CobClaro",
-                "shortName": "CobClaro",
-                "hex": "#095FAA"
-        },
-        {
-                "code": 12,
-                "name": "#12 Cristal",
-                "shortName": "Cristal",
-                "hex": "#086E97"
-        },
-        {
-                "code": 13,
-                "name": "#13 Acero",
-                "shortName": "Acero",
-                "hex": "#0E7AB7"
-        },
-        {
-                "code": 14,
-                "name": "#14 Aaqua",
-                "shortName": "Aaqua",
-                "hex": "#138FB9"
-        },
-        {
-                "code": 15,
-                "name": "#15 Turquesa",
-                "shortName": "Turquesa",
-                "hex": "#377E8C"
-        },
-        {
-                "code": 16,
-                "name": "#16 Ixtapa",
-                "shortName": "Ixtapa",
-                "hex": "#227385"
-        },
-        {
-                "code": 17,
-                "name": "#17 AzMar",
-                "shortName": "AzMar",
-                "hex": "#03376F"
-        },
-        {
-                "code": 18,
-                "name": "#18 CobObs",
-                "shortName": "CobObs",
-                "hex": "#032464"
-        },
-        {
-                "code": 19,
-                "name": "#19 Azul K5",
-                "shortName": "Azul K5",
-                "hex": "#033785"
-        },
-        {
-                "code": 20,
-                "name": "#20 Infinity",
-                "shortName": "Infinity",
-                "hex": "#023383"
-        },
-        {
-                "code": 21,
-                "name": "#21 Marino",
-                "shortName": "Marino",
-                "hex": "#072C4F"
-        },
-        {
-                "code": 22,
-                "name": "#22 Symphony",
-                "shortName": "Symphony",
-                "hex": "#6C4E55"
-        },
-        {
-                "code": 23,
-                "name": "#23 Lila",
-                "shortName": "Lila",
-                "hex": "#946C60"
-        },
-        {
-                "code": 24,
-                "name": "#24 RosaPalido",
-                "shortName": "RosaPalido",
-                "hex": "#D3B9A2"
-        },
-        {
-                "code": 25,
-                "name": "#25 Negro",
-                "shortName": "Negro",
-                "hex": "#180302"
-        },
-        {
-                "code": 26,
-                "name": "#26 AmarilloB",
-                "shortName": "AmarilloB",
-                "hex": "#EFCB4D"
-        },
-        {
-                "code": 27,
-                "name": "#27 Durazno",
-                "shortName": "Durazno",
-                "hex": "#BE5B08"
-        },
-        {
-                "code": 28,
-                "name": "#28 Mandarina",
-                "shortName": "Mandarina",
-                "hex": "#CD3E09"
-        },
-        {
-                "code": 29,
-                "name": "#29 Bermellon",
-                "shortName": "Bermellon",
-                "hex": "#8C1006"
-        },
-        {
-                "code": 30,
-                "name": "#30 Escarlata",
-                "shortName": "Escarlata",
-                "hex": "#7F0C05"
-        },
-        {
-                "code": 31,
-                "name": "#31 Carmin",
-                "shortName": "Carmin",
-                "hex": "#551106"
-        },
-        {
-                "code": 32,
-                "name": "#32 Terra",
-                "shortName": "Terra",
-                "hex": "#BB651D"
-        },
-        {
-                "code": 33,
-                "name": "#33 Champagne",
-                "shortName": "Champagne",
-                "hex": "#D7BD9C"
-        },
-        {
-                "code": 34,
-                "name": "#34 Beige",
-                "shortName": "Beige",
-                "hex": "#CDAF7E"
-        },
-        {
-                "code": 35,
-                "name": "#35 Trigo",
-                "shortName": "Trigo",
-                "hex": "#C4873E"
-        },
-        {
-                "code": 36,
-                "name": "#36 Miel",
-                "shortName": "Miel",
-                "hex": "#834311"
-        },
-        {
-                "code": 37,
-                "name": "#37 MielObscuro",
-                "shortName": "MielObscuro",
-                "hex": "#210904"
-        },
-        {
-                "code": 38,
-                "name": "#38 Pistachio",
-                "shortName": "Pistachio",
-                "hex": "#BBCBC2"
-        },
-        {
-                "code": 39,
-                "name": "#39 Amazonia",
-                "shortName": "Amazonia",
-                "hex": "#6F9A9F"
-        },
-        {
-                "code": 40,
-                "name": "#40 Jade",
-                "shortName": "Jade",
-                "hex": "#316475"
-        },
-        {
-                "code": 41,
-                "name": "#41 Foresta",
-                "shortName": "Foresta",
-                "hex": "#282A28"
-        },
-        {
-                "code": 42,
-                "name": "#42 VerdeCaribe",
-                "shortName": "VerdeCaribe",
-                "hex": "#A0AA76"
-        },
-        {
-                "code": 43,
-                "name": "#43 Aralia",
-                "shortName": "Aralia",
-                "hex": "#9AB18A"
-        },
-        {
-                "code": 44,
-                "name": "#44 Cuernavaca",
-                "shortName": "Cuernavaca",
-                "hex": "#5A7B34"
-        },
-        {
-                "code": 45,
-                "name": "#45 Esmeralda",
-                "shortName": "Esmeralda",
-                "hex": "#3B4D1F"
-        },
-        {
-                "code": 46,
-                "name": "#46 Verde Agua",
-                "shortName": "Verde Agua",
-                "hex": "#374B3B"
-        },
-        {
-                "code": 47,
-                "name": "#47 Gris Obscuro",
-                "shortName": "Gris Obscuro",
-                "hex": "#7B7067"
-        },
-        {
-                "code": 48,
-                "name": "#48 Rosa intenso",
-                "shortName": "Rosa intenso",
-                "hex": "#C57164"
-        }
-];
+      const TILE_UNIT_PRICE_NET = 80;
+      const VAT_RATE = 0.19;
+      const ORDER_RECIPIENT_EMAIL = "pclementelagos@gmail.com";
 
-      const SUGGESTED_ACCESSORIES = [
-        { id: "marco", name: "Marco a Medida (Madera / Aluminio)", desc: "Ajustado al formato 15×15 o 30×30", unit: "unid." },
-        { id: "pegamento", name: "Adhesivo / Pegamento para Mosaico", desc: "Frasco de alta adherencia interior/exterior", unit: "frasco" },
-        { id: "fragua", name: "Fragua / Sellador de Juntas", desc: "Acabado limpio entre teselas rectas", unit: "bolsa" },
-        { id: "base", name: "Base / Soporte Rígido de Montaje", desc: "Tablero guía listo para pegar y colgar", unit: "unid." },
-        { id: "kit", name: "Kit de Colocación (Espátula + Esponja)", desc: "Herramientas básicas para fraguado", unit: "kit" }
+      const PALETTE_48 = [
+        { "code": 1, "name": "#1 Glacial", "shortName": "Glacial", "hex": "#D6D7CF", "unitPriceNet": 80 },
+        { "code": 2, "name": "#2 Ostion", "shortName": "Ostion", "hex": "#D0D0C6", "unitPriceNet": 80 },
+        { "code": 3, "name": "#3 Hielo", "shortName": "Hielo", "hex": "#CFCFC6", "unitPriceNet": 80 },
+        { "code": 4, "name": "#4 Grisperla", "shortName": "Grisperla", "hex": "#B6A698", "unitPriceNet": 80 },
+        { "code": 5, "name": "#5 Petra", "shortName": "Petra", "hex": "#8D8F8C", "unitPriceNet": 80 },
+        { "code": 6, "name": "#6 Heaven", "shortName": "Heaven", "hex": "#56BBD6", "unitPriceNet": 80 },
+        { "code": 7, "name": "#7 Mediterraneo", "shortName": "Mediterraneo", "hex": "#239BB3", "unitPriceNet": 80 },
+        { "code": 8, "name": "#8 Acapulco", "shortName": "Acapulco", "hex": "#1693B1", "unitPriceNet": 80 },
+        { "code": 9, "name": "#9 Cancun", "shortName": "Cancun", "hex": "#09739A", "unitPriceNet": 80 },
+        { "code": 10, "name": "#10 Lagoon", "shortName": "Lagoon", "hex": "#0C7DBB", "unitPriceNet": 80 },
+        { "code": 11, "name": "#11 CobClaro", "shortName": "CobClaro", "hex": "#095FAA", "unitPriceNet": 80 },
+        { "code": 12, "name": "#12 Cristal", "shortName": "Cristal", "hex": "#086E97", "unitPriceNet": 80 },
+        { "code": 13, "name": "#13 Acero", "shortName": "Acero", "hex": "#0E7AB7", "unitPriceNet": 80 },
+        { "code": 14, "name": "#14 Aaqua", "shortName": "Aaqua", "hex": "#138FB9", "unitPriceNet": 80 },
+        { "code": 15, "name": "#15 Turquesa", "shortName": "Turquesa", "hex": "#377E8C", "unitPriceNet": 80 },
+        { "code": 16, "name": "#16 Ixtapa", "shortName": "Ixtapa", "hex": "#227385", "unitPriceNet": 80 },
+        { "code": 17, "name": "#17 AzMar", "shortName": "AzMar", "hex": "#03376F", "unitPriceNet": 80 },
+        { "code": 18, "name": "#18 CobObs", "shortName": "CobObs", "hex": "#032464", "unitPriceNet": 80 },
+        { "code": 19, "name": "#19 Azul K5", "shortName": "Azul K5", "hex": "#033785", "unitPriceNet": 80 },
+        { "code": 20, "name": "#20 Infinity", "shortName": "Infinity", "hex": "#023383", "unitPriceNet": 80 },
+        { "code": 21, "name": "#21 Marino", "shortName": "Marino", "hex": "#072C4F", "unitPriceNet": 80 },
+        { "code": 22, "name": "#22 Symphony", "shortName": "Symphony", "hex": "#6C4E55", "unitPriceNet": 80 },
+        { "code": 23, "name": "#23 Lila", "shortName": "Lila", "hex": "#946C60", "unitPriceNet": 80 },
+        { "code": 24, "name": "#24 RosaPalido", "shortName": "RosaPalido", "hex": "#D3B9A2", "unitPriceNet": 80 },
+        { "code": 25, "name": "#25 Negro", "shortName": "Negro", "hex": "#180302", "unitPriceNet": 80 },
+        { "code": 26, "name": "#26 AmarilloB", "shortName": "AmarilloB", "hex": "#EFCB4D", "unitPriceNet": 80 },
+        { "code": 27, "name": "#27 Durazno", "shortName": "Durazno", "hex": "#BE5B08", "unitPriceNet": 80 },
+        { "code": 28, "name": "#28 Mandarina", "shortName": "Mandarina", "hex": "#CD3E09", "unitPriceNet": 80 },
+        { "code": 29, "name": "#29 Bermellon", "shortName": "Bermellon", "hex": "#8C1006", "unitPriceNet": 80 },
+        { "code": 30, "name": "#30 Escarlata", "shortName": "Escarlata", "hex": "#7F0C05", "unitPriceNet": 80 },
+        { "code": 31, "name": "#31 Carmin", "shortName": "Carmin", "hex": "#551106", "unitPriceNet": 80 },
+        { "code": 32, "name": "#32 Terra", "shortName": "Terra", "hex": "#BB651D", "unitPriceNet": 80 },
+        { "code": 33, "name": "#33 Champagne", "shortName": "Champagne", "hex": "#D7BD9C", "unitPriceNet": 80 },
+        { "code": 34, "name": "#34 Beige", "shortName": "Beige", "hex": "#CDAF7E", "unitPriceNet": 80 },
+        { "code": 35, "name": "#35 Trigo", "shortName": "Trigo", "hex": "#C4873E", "unitPriceNet": 80 },
+        { "code": 36, "name": "#36 Miel", "shortName": "Miel", "hex": "#834311", "unitPriceNet": 80 },
+        { "code": 37, "name": "#37 MielObscuro", "shortName": "MielObscuro", "hex": "#210904", "unitPriceNet": 80 },
+        { "code": 38, "name": "#38 Pistachio", "shortName": "Pistachio", "hex": "#BBCBC2", "unitPriceNet": 80 },
+        { "code": 39, "name": "#39 Amazonia", "shortName": "Amazonia", "hex": "#6F9A9F", "unitPriceNet": 80 },
+        { "code": 40, "name": "#40 Jade", "shortName": "Jade", "hex": "#316475", "unitPriceNet": 80 },
+        { "code": 41, "name": "#41 Foresta", "shortName": "Foresta", "hex": "#282A28", "unitPriceNet": 80 },
+        { "code": 42, "name": "#42 VerdeCaribe", "shortName": "VerdeCaribe", "hex": "#A0AA76", "unitPriceNet": 80 },
+        { "code": 43, "name": "#43 Aralia", "shortName": "Aralia", "hex": "#9AB18A", "unitPriceNet": 80 },
+        { "code": 44, "name": "#44 Cuernavaca", "shortName": "Cuernavaca", "hex": "#5A7B34", "unitPriceNet": 80 },
+        { "code": 45, "name": "#45 Esmeralda", "shortName": "Esmeralda", "hex": "#3B4D1F", "unitPriceNet": 80 },
+        { "code": 46, "name": "#46 Verde Agua", "shortName": "Verde Agua", "hex": "#374B3B", "unitPriceNet": 80 },
+        { "code": 47, "name": "#47 Gris Obscuro", "shortName": "Gris Obscuro", "hex": "#7B7067", "unitPriceNet": 80 },
+        { "code": 48, "name": "#48 Rosa intenso", "shortName": "Rosa intenso", "hex": "#C57164", "unitPriceNet": 80 }
+      ];
+
+      const ACCESSORIES_CATALOG = [
+        {
+          id: "marco_madera",
+          code15: "ACC-01",
+          code30: "ACC-03",
+          name15: "Marco 15×15 Madera",
+          name30: "Marco 30×30 Madera",
+          desc: "Ajustado al formato del tablero",
+          unit: "unid.",
+          price15: 4000,
+          price30: 7000
+        },
+        {
+          id: "marco_aluminio",
+          code15: "ACC-02",
+          code30: "ACC-04",
+          name15: "Marco 15×15 Aluminio",
+          name30: "Marco 30×30 Aluminio",
+          desc: "Ajustado al formato del tablero",
+          unit: "unid.",
+          price15: 6000,
+          price30: 10000
+        },
+        {
+          id: "pegamento",
+          code15: "ACC-05",
+          code30: "ACC-05",
+          name15: "Adhesivo / Pegamento para Mosaico",
+          name30: "Adhesivo / Pegamento para Mosaico",
+          desc: "Frasco de alta adherencia interior/exterior",
+          unit: "frasco",
+          price15: 6500,
+          price30: 6500
+        },
+        {
+          id: "fragua",
+          code15: "ACC-06",
+          code30: "ACC-06",
+          name15: "Fragua / Sellador de Juntas",
+          name30: "Fragua / Sellador de Juntas",
+          desc: "Acabado limpio entre teselas rectas",
+          unit: "bolsa",
+          price15: 3000,
+          price30: 3000
+        },
+        {
+          id: "base",
+          code15: "ACC-07",
+          code30: "ACC-08",
+          name15: "Base / Soporte Rígido de Montaje 15×15",
+          name30: "Base / Soporte Rígido de Montaje 30×30",
+          desc: "Tablero guía listo para pegar y colgar",
+          unit: "unid.",
+          price15: 0,
+          price30: 0
+        },
+        {
+          id: "kit",
+          code15: "ACC-09",
+          code30: "ACC-09",
+          name15: "Kit de Colocación (Espátula + Esponja)",
+          name30: "Kit de Colocación (Espátula + Esponja)",
+          desc: "Herramientas básicas para fraguado",
+          unit: "kit",
+          price15: 0,
+          price30: 0
+        }
       ];
 
       const STORAGE_KEYS = {
@@ -748,19 +683,50 @@
         pendingTargetSize: null
       };
 
+      function formatCLP(val) {
+        return "$" + Math.round(Number(val || 0)).toLocaleString("es-CL");
+      }
+
       function showToast(msg) {
         const el = document.getElementById("toast");
         if (!el) return;
         el.textContent = msg;
         el.classList.remove("hidden");
         clearTimeout(el._timer);
-        el._timer = setTimeout(() => el.classList.add("hidden"), 3400);
+        el._timer = setTimeout(() => el.classList.add("hidden"), 3800);
+      }
+
+      function getPaletteItem(hex) {
+        if (!hex) return null;
+        return PALETTE_48.find(c => c.hex.toUpperCase() === String(hex).toUpperCase()) || null;
       }
 
       function getColorName(hex) {
         if (!hex) return "Vacío";
-        const found = PALETTE_48.find(c => c.hex.toUpperCase() === String(hex).toUpperCase());
+        const found = getPaletteItem(hex);
         return found ? found.name : String(hex).toUpperCase();
+      }
+
+      function getAccessoryResolved(acc, boardSize) {
+        const is30 = boardSize === 30;
+        return {
+          id: acc.id,
+          code: is30 ? acc.code30 : acc.code15,
+          name: is30 ? acc.name30 : acc.name15,
+          desc: acc.desc,
+          unit: acc.unit,
+          unitPriceNet: is30 ? acc.price30 : acc.price15
+        };
+      }
+
+      function migrateLegacyAccessories(accObj) {
+        if (!accObj || typeof accObj !== "object") return {};
+        const out = Object.assign({}, accObj);
+        if (out.marco && !out.marco_madera) {
+          out.marco_madera = out.marco;
+          delete out.marco;
+        }
+        return out;
       }
 
       function safeStorageGet(key) {
@@ -852,7 +818,9 @@
               if (typeof c.designName === "string") state.designName = c.designName;
               if (typeof c.activeColor === "string") state.activeColor = c.activeColor;
               if (typeof c.showGrid === "boolean") state.showGrid = c.showGrid;
-              if (c.accessories && typeof c.accessories === "object") state.accessories = c.accessories;
+              if (c.accessories && typeof c.accessories === "object") {
+                state.accessories = migrateLegacyAccessories(c.accessories);
+              }
             }
           } catch (e) {}
         }
@@ -904,7 +872,7 @@
         const lbl = document.getElementById("activeColorName");
         if (box) {
           box.style.backgroundColor = state.activeColor;
-          const found = PALETTE_48.find(c => c.hex.toUpperCase() === String(state.activeColor).toUpperCase());
+          const found = getPaletteItem(state.activeColor);
           box.textContent = found ? String(found.code) : "";
           box.className = "w-6 h-5 border border-slate-400 inline-flex items-center justify-center text-[10px] font-extrabold swatch-rect " + (isLightColor(state.activeColor) ? "text-slate-900" : "text-white");
         }
@@ -919,7 +887,8 @@
         let totalQty = 0;
         list.innerHTML = "";
 
-        SUGGESTED_ACCESSORIES.forEach(acc => {
+        ACCESSORIES_CATALOG.forEach(accRaw => {
+          const acc = getAccessoryResolved(accRaw, state.size);
           const qty = Number(state.accessories[acc.id] || 0);
           if (qty > 0) totalQty += qty;
 
@@ -1223,7 +1192,7 @@
         });
         saveState();
         updateStats();
-        showToast('Diseño "' + name + '" guardado en Archivados (en este dispositivo)');
+        showToast('Diseño "' + name + '" guardado en Archivados');
       }
 
       function drawMiniPreview(canvas, sz, tilesArr) {
@@ -1291,7 +1260,7 @@
             state.designName = item.name || "Mosaico Cargado";
             state.size = sz;
             state.tiles = normTiles;
-            state.accessories = (item.accessories && typeof item.accessories === "object") ? Object.assign({}, item.accessories) : {};
+            state.accessories = migrateLegacyAccessories(item.accessories);
             state.undoStack = [];
             state.redoStack = [];
             const inp = document.getElementById("designNameInput");
@@ -1413,9 +1382,11 @@
             name: String(item.name || item.title || item.nombre || item.designName || ("Diseño Importado " + (i + 1))).trim(),
             size: sz,
             tiles: normalizeTiles(matrix, sz),
-            accessories: (item.accessories && typeof item.accessories === "object")
-              ? item.accessories
-              : ((item.selectedAccessories && typeof item.selectedAccessories === "object") ? item.selectedAccessories : {}),
+            accessories: migrateLegacyAccessories(
+              (item.accessories && typeof item.accessories === "object")
+                ? item.accessories
+                : ((item.selectedAccessories && typeof item.selectedAccessories === "object") ? item.selectedAccessories : {})
+            ),
             savedAt: item.savedAt || item.date || item.createdAt || new Date().toISOString()
           });
         }
@@ -1463,15 +1434,268 @@
         }
         const colors = Object.entries(counts)
           .sort((a, b) => b[1] - a[1])
-          .map(([hex, count]) => ({ hex, name: getColorName(hex), count }));
+          .map(([hex, count]) => {
+            const pItem = getPaletteItem(hex);
+            const code = pItem ? pItem.code : "";
+            const name = pItem ? pItem.name : String(hex).toUpperCase();
+            const unitPriceNet = pItem ? Number(pItem.unitPriceNet) : TILE_UNIT_PRICE_NET;
+            const subtotalNet = count * unitPriceNet;
+            return { code, hex, name, count, unitPriceNet, subtotalNet };
+          });
 
-        const accessories = SUGGESTED_ACCESSORIES
+        const accessories = ACCESSORIES_CATALOG
           .filter(a => Number(state.accessories[a.id] || 0) > 0)
-          .map(a => ({ name: a.name, qty: Number(state.accessories[a.id]), unit: a.unit }));
+          .map(a => {
+            const res = getAccessoryResolved(a, state.size);
+            const qty = Number(state.accessories[a.id]);
+            const subtotalNet = qty * res.unitPriceNet;
+            return {
+              id: res.id,
+              code: res.code,
+              name: res.name,
+              desc: res.desc,
+              qty: qty,
+              unit: res.unit,
+              unitPriceNet: res.unitPriceNet,
+              subtotalNet: subtotalNet
+            };
+          });
+
+        const tilesNet = colors.reduce((acc, c) => acc + c.subtotalNet, 0);
+        const accessoriesNet = accessories.reduce((acc, a) => acc + a.subtotalNet, 0);
+        const totalNet = tilesNet + accessoriesNet;
+        const vatAmount = Math.round(totalNet * VAT_RATE);
+        const totalWithVat = totalNet + vatAmount;
 
         const inp = document.getElementById("designNameInput");
         const designName = (inp && inp.value ? inp.value : "").trim() || "Mi Mosaico Creativo";
-        return { designName, size: state.size, totalCapacity: state.size * state.size, usedTiles: used, colors, accessories };
+
+        return {
+          designName,
+          size: state.size,
+          totalCapacity: state.size * state.size,
+          usedTiles: used,
+          colors,
+          accessories,
+          tilesNet,
+          accessoriesNet,
+          totalNet,
+          vatAmount,
+          totalWithVat
+        };
+      }
+
+      function openQuoteModal() {
+        const d = getOrderSummaryData();
+        if (d.usedTiles === 0 && d.accessories.length === 0) {
+          showToast("Pinta al menos una tesela o selecciona un accesorio para cotizar.");
+          return;
+        }
+
+        document.getElementById("quoteDesignName").textContent = d.designName;
+        document.getElementById("quoteFormatText").textContent = "Formato: " + d.size + " × " + d.size + " (Bordes rectos 90°)";
+        const accTotalQty = d.accessories.reduce((s, a) => s + a.qty, 0);
+        document.getElementById("quoteCountsText").textContent = d.usedTiles + " teselas · " + accTotalQty + " accesorio(s)";
+
+        document.getElementById("quoteNetAmount").textContent = formatCLP(d.totalNet);
+        document.getElementById("quoteVatAmount").textContent = formatCLP(d.vatAmount);
+        document.getElementById("quoteTotalAmount").textContent = formatCLP(d.totalWithVat);
+
+        document.getElementById("quoteAcceptBox").classList.remove("hidden");
+        document.getElementById("buyerOrderForm").classList.add("hidden");
+        document.getElementById("quoteModal").classList.remove("hidden");
+      }
+
+      function generateValuedExcel(buyerData) {
+        const d = getOrderSummaryData();
+        const safeSlug = (d.designName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "mosaico-creativo");
+        const dateStr = new Date().toLocaleDateString("es-CL");
+
+        if (typeof XLSX === "undefined") {
+          showToast("Librería Excel no disponible. Revisa tu conexión a internet.");
+          return null;
+        }
+
+        const wb = XLSX.utils.book_new();
+        const rows = [];
+
+        rows.push(["MOSAICOS CREATIVOS — COTIZACIÓN Y SOLICITUD DE PEDIDO VALORIZADA"]);
+        rows.push(["Fecha de Emisión:", dateStr, "", "Estado:", "Pendiente cotización de despacho"]);
+        rows.push([]);
+
+        rows.push(["1. ANTECEDENTES DEL COMPRADOR / SOLICITANTE"]);
+        rows.push(["Nombre Completo:", buyerData.fullName || "-"]);
+        rows.push(["Correo Electrónico:", buyerData.email || "-"]);
+        rows.push(["Celular / WhatsApp:", buyerData.phone || "-"]);
+        rows.push(["Dirección de Envío:", buyerData.address || "-"]);
+        rows.push([]);
+
+        rows.push(["2. ESPECIFICACIONES DEL PROYECTO"]);
+        rows.push(["Nombre del Diseño:", d.designName]);
+        rows.push(["Formato del Tablero:", d.size + " × " + d.size + " (Bordes rectos 90°)"]);
+        rows.push(["Total Teselas Utilizadas:", d.usedTiles + " de " + d.totalCapacity]);
+        rows.push([]);
+
+        rows.push(["3. DETALLE DE TESELAS POR COLOR"]);
+        rows.push(["Cód.", "Nombre del Color", "Código Hex", "Cantidad", "Valor Unitario Neto ($)", "Subtotal Neto ($)"]);
+        d.colors.forEach(c => {
+          rows.push([c.code, c.name, c.hex, c.count, c.unitPriceNet, c.subtotalNet]);
+        });
+        rows.push(["", "", "SUBTOTAL TESELAS (NETO)", d.usedTiles, "", d.tilesNet]);
+        rows.push([]);
+
+        rows.push(["4. ACCESORIOS Y MATERIALES DE INSTALACIÓN"]);
+        rows.push(["Cód.", "Accesorio / Material", "Unidad", "Cantidad", "Valor Unitario Neto ($)", "Subtotal Neto ($)"]);
+        if (d.accessories.length > 0) {
+          d.accessories.forEach(a => {
+            rows.push([a.code, a.name, a.unit, a.qty, a.unitPriceNet, a.subtotalNet]);
+          });
+        } else {
+          rows.push(["-", "Sin accesorios seleccionados", "-", 0, 0, 0]);
+        }
+        rows.push(["", "", "SUBTOTAL ACCESORIOS (NETO)", "", "", d.accessoriesNet]);
+        rows.push([]);
+
+        rows.push(["5. RESUMEN FINANCIERO (SIN DESPACHO)"]);
+        rows.push(["", "", "", "", "TOTAL NETO ($):", d.totalNet]);
+        rows.push(["", "", "", "", "IVA (19%) ($):", d.vatAmount]);
+        rows.push(["", "", "", "", "TOTAL PRESUPUESTO IVA INCLUIDO ($):", d.totalWithVat]);
+        rows.push(["", "", "", "", "COSTO DE DESPACHO:", "A cotizar según dirección de envío"]);
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!cols"] = [
+          { wch: 12 },
+          { wch: 42 },
+          { wch: 18 },
+          { wch: 14 },
+          { wch: 26 },
+          { wch: 24 }
+        ];
+
+        XLSX.utils.book_append_sheet(wb, ws, "Pedido Valorizado");
+        const filename = "Pedido_Valorizado_" + safeSlug + ".xlsx";
+        XLSX.writeFile(wb, filename);
+        return filename;
+      }
+
+      function downloadDesignPng() {
+        const d = getOrderSummaryData();
+        const sz = d.size;
+        const cellPx = sz === 30 ? 24 : 40;
+        const pad = 36;
+        const headerH = 56;
+        const boardPx = sz * cellPx;
+        const canvas = document.createElement("canvas");
+        canvas.width = boardPx + pad * 2;
+        canvas.height = boardPx + pad * 2 + headerH;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#0F172A";
+        ctx.font = "bold 22px Inter, Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(d.designName + " (" + sz + "×" + sz + ")", canvas.width / 2, 42);
+
+        const ox = pad;
+        const oy = headerH + 12;
+        for (let r = 0; r < sz; r++) {
+          for (let c = 0; c < sz; c++) {
+            const hex = state.tiles[r * sz + c];
+            const x = ox + c * cellPx;
+            const y = oy + r * cellPx;
+            if (hex) {
+              ctx.fillStyle = hex;
+              ctx.fillRect(x, y, cellPx, cellPx);
+            }
+            ctx.strokeStyle = "#CBD5E1";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, cellPx, cellPx);
+          }
+        }
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ox, oy, boardPx, boardPx);
+
+        const safeSlug = (d.designName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "mosaico-creativo");
+        const pngName = "Diseno_" + safeSlug + ".png";
+        const link = document.createElement("a");
+        link.download = pngName;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return pngName;
+      }
+
+      function handleOrderEmailSubmission(e) {
+        e.preventDefault();
+        const fullName = document.getElementById("buyerFullName").value.trim();
+        const email = document.getElementById("buyerEmail").value.trim();
+        const phone = document.getElementById("buyerPhone").value.trim();
+        const address = document.getElementById("buyerAddress").value.trim();
+
+        if (!fullName || !email || !phone || !address) {
+          showToast("Por favor completa todos los datos del solicitante.");
+          return;
+        }
+
+        const buyerData = { fullName, email, phone, address };
+        const excelFile = generateValuedExcel(buyerData);
+        const pngFile = downloadDesignPng();
+        const d = getOrderSummaryData();
+
+        const subject = "Solicitud de Pedido Mosaico: " + d.designName + " - " + fullName;
+        const bodyLines = [
+          "Estimados Mosaicos Creativos,",
+          "",
+          "Acepto el presupuesto referencial y solicito cotización formal con despacho incluido para el siguiente proyecto:",
+          "",
+          "=== DATOS DEL SOLICITANTE ===",
+          "• Nombre completo: " + fullName,
+          "• Correo electrónico: " + email,
+          "• Celular / WhatsApp: " + phone,
+          "• Dirección de envío: " + address,
+          "",
+          "=== DETALLE DEL DISEÑO ===",
+          "• Proyecto: " + d.designName,
+          "• Formato: " + d.size + " × " + d.size + " (Bordes rectos 90°)",
+          "• Total teselas: " + d.usedTiles + " unidades",
+          "",
+          "=== LISTADO DE MATERIALES (TESELAS) ==="
+        ];
+
+        d.colors.forEach(c => {
+          bodyLines.push("  - " + c.name + " (" + c.hex + "): " + c.count + " unid.");
+        });
+
+        bodyLines.push("", "=== ACCESORIOS SELECCIONADOS ===");
+        if (d.accessories.length > 0) {
+          d.accessories.forEach(a => {
+            bodyLines.push("  - [" + a.code + "] " + a.name + ": " + a.qty + " " + a.unit);
+          });
+        } else {
+          bodyLines.push("  - Sin accesorios seleccionados");
+        }
+
+        bodyLines.push(
+          "",
+          "=== RESUMEN PRESUPUESTO ACEPTADO (SIN DESPACHO) ===",
+          "• Valor Final Neto: " + formatCLP(d.totalNet),
+          "• IVA (19%): " + formatCLP(d.vatAmount),
+          "• Total con IVA: " + formatCLP(d.totalWithVat),
+          "",
+          "Nota: Adjunto a este correo la planilla Excel valorizada (" + (excelFile || "Pedido_Valorizado.xlsx") + ") y la imagen del diseño (" + pngFile + ")."
+        );
+
+        const mailtoUrl = "mailto:" + ORDER_RECIPIENT_EMAIL +
+          "?subject=" + encodeURIComponent(subject) +
+          "&body=" + encodeURIComponent(bodyLines.join("
+"));
+
+        window.location.href = mailtoUrl;
+        showToast("Excel valorizado y diseño descargados. Adjúntalos en el correo que se abrió.");
       }
 
       function openOrderModal() {
@@ -1527,7 +1751,8 @@
         if (d.accessories.length) d.accessories.forEach(a => lines.push("  - " + a.name + ": " + a.qty + " " + a.unit));
         else lines.push("  - Ninguno");
         if (notes) lines.push("", "*Notas:* " + notes);
-        return lines.join("\n");
+        return lines.join("
+");
       }
 
       function sendWhatsApp() {
@@ -1553,21 +1778,18 @@
         const d = getOrderSummaryData();
         const is30 = d.size === 30;
 
-        // Página 1: Carta (15x15) o Doble Carta / Tabloid (30x30) - Solo título e imagen limpia del mosaico
         const page1Format = is30 ? "tabloid" : "letter";
         const page1W = is30 ? 279.4 : 215.9;
         const page1H = is30 ? 431.8 : 279.4;
 
         const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: page1Format });
 
-        // Título limpio centrado en la parte superior
         doc.setTextColor(15, 23, 42);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(is30 ? 22 : 17);
         const titleY = is30 ? 28 : 22;
         doc.text(d.designName, page1W / 2, titleY, { align: "center" });
 
-        // Tablero limpio centrado sin datos adicionales
         const marginSide = is30 ? 17 : 18;
         const maxBoardW = page1W - marginSide * 2;
         const maxBoardH = page1H - (titleY + 14) - 20;
@@ -1594,12 +1816,10 @@
           }
         }
 
-        // Borde exterior recto del mosaico
         doc.setDrawColor(51, 65, 85);
         doc.setLineWidth(0.5);
         doc.rect(sx, sy, boardMm, boardMm, "S");
 
-        // Página 2: Siempre tamaño Carta (Letter) con cantidades y colores de teselas y accesorios
         doc.addPage("letter", "portrait");
 
         doc.setFillColor(15, 23, 42);
@@ -1629,7 +1849,6 @@
         doc.text("1. Cantidad y Color de Teselas", 14, y);
         y += 6;
 
-        // Cabecera de tabla de colores
         doc.setFillColor(241, 245, 249);
         doc.rect(14, y - 4, 187.9, 6.5, "F");
         doc.setFontSize(9);
@@ -1672,7 +1891,6 @@
             y += 6.5;
           });
 
-          // Total de teselas
           y += 1.5;
           doc.setFont("helvetica", "bold");
           doc.text("Total de teselas requeridas:", 115, y);
@@ -1728,7 +1946,6 @@
         showToast("PDF generado: Hoja 1 (" + (is30 ? "Doble Carta" : "Carta") + ") + Hoja 2 (Detalle Carta)");
       }
 
-
       let photoSourceImg = null;
       let photoTargetSize = 15;
       let photoComputedTiles = null;
@@ -1742,7 +1959,6 @@
           const pr = (num >> 16) & 255;
           const pg = (num >> 8) & 255;
           const pb = num & 255;
-          // Weighted Euclidean distance in RGB for perceptual closeness
           const dr = r - pr;
           const dg = g - pg;
           const db = b - pb;
@@ -1956,7 +2172,6 @@
             activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
             if (activePointers.size >= 2) {
-              // Switch to 2-finger pan/zoom and revert any accidental 1-finger stroke from this gesture
               if (hasPushedStrokeUndo && state.undoStack.length > 0) {
                 const reverted = state.undoStack.pop();
                 state.size = reverted.size;
@@ -1977,7 +2192,6 @@
               return;
             }
 
-            // Single pointer on board cells
             const targetCell = e.target && e.target.classList && e.target.classList.contains("tile-cell") ? e.target : null;
             if (!targetCell) return;
             e.preventDefault();
@@ -2043,6 +2257,7 @@
           state.size = prev.size;
           state.tiles = prev.tiles;
           renderBoard();
+          renderAccessories();
           saveState();
         });
 
@@ -2053,6 +2268,7 @@
           state.size = next.size;
           state.tiles = next.tiles;
           renderBoard();
+          renderAccessories();
           saveState();
         });
 
@@ -2094,6 +2310,31 @@
         document.getElementById("btnOpenArchive").addEventListener("click", openArchiveModal);
         document.getElementById("closeArchiveModal").addEventListener("click", () => document.getElementById("archiveModal").classList.add("hidden"));
 
+        document.getElementById("btnQuote").addEventListener("click", openQuoteModal);
+        const closeQuote = () => document.getElementById("quoteModal").classList.add("hidden");
+        document.getElementById("closeQuoteModal").addEventListener("click", closeQuote);
+        document.getElementById("btnCloseQuoteBottom").addEventListener("click", closeQuote);
+
+        document.getElementById("btnAcceptBudget").addEventListener("click", () => {
+          document.getElementById("quoteAcceptBox").classList.add("hidden");
+          const form = document.getElementById("buyerOrderForm");
+          form.classList.remove("hidden");
+          document.getElementById("buyerFullName").focus();
+        });
+
+        document.getElementById("btnDownloadValuedExcelOnly").addEventListener("click", () => {
+          const buyerData = {
+            fullName: document.getElementById("buyerFullName").value.trim() || "Cliente Cotización",
+            email: document.getElementById("buyerEmail").value.trim() || "-",
+            phone: document.getElementById("buyerPhone").value.trim() || "-",
+            address: document.getElementById("buyerAddress").value.trim() || "-"
+          };
+          const fname = generateValuedExcel(buyerData);
+          if (fname) showToast("Planilla descargada: " + fname);
+        });
+
+        document.getElementById("buyerOrderForm").addEventListener("submit", handleOrderEmailSubmission);
+
         document.getElementById("btnOrderSummary").addEventListener("click", openOrderModal);
         document.getElementById("closeOrderModal").addEventListener("click", () => document.getElementById("orderModal").classList.add("hidden"));
         document.getElementById("btnExportPdf").addEventListener("click", exportPdfLetter);
@@ -2117,6 +2358,7 @@
           state.tiles = convertTiles(state.tiles, state.size, target);
           state.size = target;
           renderBoard();
+          renderAccessories();
           saveState();
           document.getElementById("resizeModal").classList.add("hidden");
           showToast("Convertido a " + target + " × " + target);
@@ -2129,6 +2371,7 @@
           state.size = target;
           state.tiles = new Array(target * target).fill(null);
           renderBoard();
+          renderAccessories();
           saveState();
           document.getElementById("resizeModal").classList.add("hidden");
           showToast("Nuevo tablero " + target + " × " + target);
@@ -2144,8 +2387,6 @@
           if (file) importJsonFile(file);
           e.target.value = "";
         });
-      }
-
 
         const photoInputMain = document.getElementById("inputPhotoMosaic");
         const btnOpenPhotoPicker = document.getElementById("btnOpenPhotoPicker");
@@ -2212,10 +2453,12 @@
           state.size = photoTargetSize;
           state.tiles = photoComputedTiles.slice();
           renderBoard();
+          renderAccessories();
           saveState();
           closePhoto();
           showToast("Foto convertida a mosaico " + photoTargetSize + " × " + photoTargetSize);
         });
+      }
 
       loadState();
       const nameInp = document.getElementById("designNameInput");
