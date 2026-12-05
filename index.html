@@ -1691,8 +1691,7 @@
 
         const mailtoUrl = "mailto:" + ORDER_RECIPIENT_EMAIL +
           "?subject=" + encodeURIComponent(subject) +
-          "&body=" + encodeURIComponent(bodyLines.join("
-"));
+          "&body=" + encodeURIComponent(bodyLines.join("\n"));
 
         window.location.href = mailtoUrl;
         showToast("Excel valorizado y diseño descargados. Adjúntalos en el correo que se abrió.");
@@ -1751,8 +1750,7 @@
         if (d.accessories.length) d.accessories.forEach(a => lines.push("  - " + a.name + ": " + a.qty + " " + a.unit));
         else lines.push("  - Ninguno");
         if (notes) lines.push("", "*Notas:* " + notes);
-        return lines.join("
-");
+        return lines.join("\n");
       }
 
       function sendWhatsApp() {
