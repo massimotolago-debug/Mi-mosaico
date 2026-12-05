@@ -44,13 +44,17 @@
       width: 100%;
       height: 100%;
       background-color: #ffffff;
-      border: 1px solid transparent;
+      border: 0 solid transparent;
     }
-    .show-grid .tile-cell {
-      border: 1px solid rgba(51, 65, 85, 0.45);
+    #mosaicBoard.show-grid .tile-cell {
+      border-width: 1px;
+      border-style: solid;
+      border-color: rgba(51, 65, 85, 0.52);
     }
-    .board-30.show-grid .tile-cell {
-      border: 0.75px solid rgba(51, 65, 85, 0.42);
+    #mosaicBoard.board-30.show-grid .tile-cell {
+      border-width: 0.75px;
+      border-style: solid;
+      border-color: rgba(51, 65, 85, 0.48);
     }
     .swatch-rect {
       border-radius: 0;
@@ -240,10 +244,10 @@
             <button id="btnExportJson" type="button" class="w-full py-2.5 px-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm transition">
               ⬇ Exportar respaldo (.json)
             </button>
-            <button id="btnImportJsonTrigger" type="button" class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm text-center cursor-pointer transition">
+            <label for="inputImportJson" id="btnImportJsonTrigger" class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm text-center cursor-pointer transition flex items-center justify-center">
               ⬆ Importar respaldo (.json)
-            </button>
-            <input id="inputImportJson" type="file" accept=".json,application/json,text/plain,*/*" style="position:fixed; left:-9999px; opacity:0;" />
+            </label>
+            <input id="inputImportJson" type="file" accept="*/*" style="position:fixed; left:-9999px; opacity:0;" />
           </div>
         </div>
 
@@ -332,15 +336,23 @@
               <input id="buyerPhone" type="tel" required placeholder="Ej: +56 9 8765 4321" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
             </div>
             <div>
-              <label for="buyerAddress" class="block text-xs font-bold text-slate-700 mb-1">Dirección de Envío (Calle, N°, Comuna, Ciudad) *</label>
-              <input id="buyerAddress" type="text" required placeholder="Ej: Av. Larraín 5862, La Reina, Santiago" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
+              <label for="buyerAddress" class="block text-xs font-bold text-slate-700 mb-1">Dirección (Calle, N°, Depto/Casa y Comuna) *</label>
+              <input id="buyerAddress" type="text" required placeholder="Ej: Av. Larraín 5862, La Reina" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label for="buyerCity" class="block text-xs font-bold text-slate-700 mb-1">Ciudad *</label>
+              <input id="buyerCity" type="text" required placeholder="Ej: Santiago" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label for="buyerCountry" class="block text-xs font-bold text-slate-700 mb-1">País *</label>
+              <input id="buyerCountry" type="text" required value="Chile" placeholder="Ej: Chile" class="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:border-teal-600" />
             </div>
           </div>
 
           <div class="bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950 space-y-1">
-            <div class="font-bold">¿Qué ocurrirá al confirmar el pedido?</div>
-            <p>1. Se descargará automáticamente la <strong>planilla Excel valorizada (.xlsx)</strong> con tus datos, el detalle de materiales y el total Neto + IVA.</p>
-            <p>2. Se descargará la imagen del diseño del mosaico (<code class="bg-amber-100 px-1">.png</code>) y se abrirá tu correo dirigido a <strong>pclementelagos@gmail.com</strong> con el listado completo para que adjuntes ambos archivos y solicites el valor con despacho incluido.</p>
+            <div class="font-bold">Sobre los archivos adjuntos (Excel + Imagen PNG):</div>
+            <p>Por seguridad de los navegadores, los enlaces de correo tradicionales (<code class="bg-amber-100 px-1">mailto:</code>) no pueden adjuntar archivos automáticamente. Al confirmar:</p>
+            <p>• En <strong>iPhone / iPad / móvil</strong> se abrirá el menú de compartir con el <strong>Excel valorizado (.xlsx) y la imagen (.png) ya adjuntos</strong> para que elijas <em>Mail / Gmail</em> y los envíes a <strong>pclementelagos@gmail.com</strong> (o puedes guardarlos en Archivos y adjuntarlos con el clip 📎).</p>
           </div>
 
           <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
@@ -693,7 +705,7 @@
         el.textContent = msg;
         el.classList.remove("hidden");
         clearTimeout(el._timer);
-        el._timer = setTimeout(() => el.classList.add("hidden"), 3800);
+        el._timer = setTimeout(() => el.classList.add("hidden"), 4000);
       }
 
       function getPaletteItem(hex) {
@@ -1368,8 +1380,8 @@
               break;
             }
           }
-          if (candidates.length === 0 && (parsed.tiles || parsed.grid || parsed.cells || parsed.board || parsed.matrix || parsed.colors)) {
-            candidates = [parsed];
+          if (candidates.length === 0 && (parsed.tiles || parsed.grid || parsed.cells || parsed.board || parsed.matrix || parsed.colors || parsed.design)) {
+            candidates = [parsed.design && typeof parsed.design === "object" ? parsed.design : parsed];
           }
           if (candidates.length === 0) {
             const vals = Object.values(parsed);
@@ -1546,6 +1558,8 @@
         rows.push(["Correo Electrónico:", buyerData.email || "-"]);
         rows.push(["Celular / WhatsApp:", buyerData.phone || "-"]);
         rows.push(["Dirección de Envío:", buyerData.address || "-"]);
+        rows.push(["Ciudad:", buyerData.city || "-"]);
+        rows.push(["País:", buyerData.country || "-"]);
         rows.push([]);
 
         rows.push(["2. ESPECIFICACIONES DEL PROYECTO"]);
@@ -1592,77 +1606,92 @@
 
         XLSX.utils.book_append_sheet(wb, ws, "Pedido Valorizado");
         const filename = "Pedido_Valorizado_" + safeSlug + ".xlsx";
-        XLSX.writeFile(wb, filename);
-        return filename;
+        const wbOut = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+        const blob = new Blob([wbOut], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        return { filename, blob };
       }
 
-      function downloadDesignPng() {
-        const d = getOrderSummaryData();
-        const sz = d.size;
-        const cellPx = sz === 30 ? 24 : 40;
-        const pad = 36;
-        const headerH = 56;
-        const boardPx = sz * cellPx;
-        const canvas = document.createElement("canvas");
-        canvas.width = boardPx + pad * 2;
-        canvas.height = boardPx + pad * 2 + headerH;
-        const ctx = canvas.getContext("2d");
-
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.fillStyle = "#0F172A";
-        ctx.font = "bold 22px Inter, Arial, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(d.designName + " (" + sz + "×" + sz + ")", canvas.width / 2, 42);
-
-        const ox = pad;
-        const oy = headerH + 12;
-        for (let r = 0; r < sz; r++) {
-          for (let c = 0; c < sz; c++) {
-            const hex = state.tiles[r * sz + c];
-            const x = ox + c * cellPx;
-            const y = oy + r * cellPx;
-            if (hex) {
-              ctx.fillStyle = hex;
-              ctx.fillRect(x, y, cellPx, cellPx);
-            }
-            ctx.strokeStyle = "#CBD5E1";
-            ctx.lineWidth = 1;
-            ctx.strokeRect(x, y, cellPx, cellPx);
-          }
-        }
-        ctx.strokeStyle = "#334155";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(ox, oy, boardPx, boardPx);
-
-        const safeSlug = (d.designName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "mosaico-creativo");
-        const pngName = "Diseno_" + safeSlug + ".png";
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.download = pngName;
-        link.href = canvas.toDataURL("image/png");
+        link.href = url;
+        link.download = filename;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        return pngName;
+        setTimeout(() => URL.revokeObjectURL(url), 2500);
       }
 
-      function handleOrderEmailSubmission(e) {
+      function buildDesignPngBlob() {
+        return new Promise(resolve => {
+          const d = getOrderSummaryData();
+          const sz = d.size;
+          const cellPx = sz === 30 ? 24 : 40;
+          const pad = 36;
+          const headerH = 56;
+          const boardPx = sz * cellPx;
+          const canvas = document.createElement("canvas");
+          canvas.width = boardPx + pad * 2;
+          canvas.height = boardPx + pad * 2 + headerH;
+          const ctx = canvas.getContext("2d");
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.fillStyle = "#0F172A";
+          ctx.font = "bold 22px Inter, Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(d.designName + " (" + sz + "×" + sz + ")", canvas.width / 2, 42);
+
+          const ox = pad;
+          const oy = headerH + 12;
+          for (let r = 0; r < sz; r++) {
+            for (let c = 0; c < sz; c++) {
+              const hex = state.tiles[r * sz + c];
+              const x = ox + c * cellPx;
+              const y = oy + r * cellPx;
+              if (hex) {
+                ctx.fillStyle = hex;
+                ctx.fillRect(x, y, cellPx, cellPx);
+              }
+              ctx.strokeStyle = "#CBD5E1";
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x, y, cellPx, cellPx);
+            }
+          }
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(ox, oy, boardPx, boardPx);
+
+          const safeSlug = (d.designName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "mosaico-creativo");
+          const pngName = "Diseno_" + safeSlug + ".png";
+          canvas.toBlob(blob => {
+            resolve({ filename: pngName, blob });
+          }, "image/png");
+        });
+      }
+
+      async function handleOrderEmailSubmission(e) {
         e.preventDefault();
         const fullName = document.getElementById("buyerFullName").value.trim();
         const email = document.getElementById("buyerEmail").value.trim();
         const phone = document.getElementById("buyerPhone").value.trim();
         const address = document.getElementById("buyerAddress").value.trim();
+        const city = document.getElementById("buyerCity").value.trim();
+        const country = document.getElementById("buyerCountry").value.trim();
 
-        if (!fullName || !email || !phone || !address) {
-          showToast("Por favor completa todos los datos del solicitante.");
+        if (!fullName || !email || !phone || !address || !city || !country) {
+          showToast("Por favor completa todos los datos del solicitante (incluyendo ciudad y país).");
           return;
         }
 
-        const buyerData = { fullName, email, phone, address };
-        const excelFile = generateValuedExcel(buyerData);
-        const pngFile = downloadDesignPng();
+        const buyerData = { fullName, email, phone, address, city, country };
+        const excelRes = generateValuedExcel(buyerData);
+        const pngRes = await buildDesignPngBlob();
         const d = getOrderSummaryData();
+
+        const excelFilename = excelRes ? excelRes.filename : "Pedido_Valorizado.xlsx";
+        const pngFilename = pngRes ? pngRes.filename : "Diseno_Mosaico.png";
 
         const subject = "Solicitud de Pedido Mosaico: " + d.designName + " - " + fullName;
         const bodyLines = [
@@ -1675,6 +1704,8 @@
           "• Correo electrónico: " + email,
           "• Celular / WhatsApp: " + phone,
           "• Dirección de envío: " + address,
+          "• Ciudad: " + city,
+          "• País: " + country,
           "",
           "=== DETALLE DEL DISEÑO ===",
           "• Proyecto: " + d.designName,
@@ -1704,16 +1735,42 @@
           "• IVA (19%): " + formatCLP(d.vatAmount),
           "• Total con IVA: " + formatCLP(d.totalWithVat),
           "",
-          "Nota: Adjunto a este correo la planilla Excel valorizada (" + (excelFile || "Pedido_Valorizado.xlsx") + ") y la imagen del diseño (" + pngFile + ")."
+          "Archivos del pedido: " + excelFilename + " y " + pngFilename + "."
         );
 
+        const bodyText = bodyLines.join("\n");
         const mailtoUrl = "mailto:" + ORDER_RECIPIENT_EMAIL +
           "?subject=" + encodeURIComponent(subject) +
-          "&body=" + encodeURIComponent(bodyLines.join("
-"));
+          "&body=" + encodeURIComponent(bodyText);
 
-        window.location.href = mailtoUrl;
-        showToast("Excel valorizado y diseño descargados. Adjúntalos en el correo que se abrió.");
+        if (excelRes && pngRes && pngRes.blob && navigator.canShare && navigator.share) {
+          try {
+            const filesToShare = [
+              new File([excelRes.blob], excelFilename, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+              new File([pngRes.blob], pngFilename, { type: "image/png" })
+            ];
+            if (navigator.canShare({ files: filesToShare })) {
+              await navigator.share({
+                title: subject,
+                text: "Para: " + ORDER_RECIPIENT_EMAIL + "\n\n" + bodyText,
+                files: filesToShare
+              });
+              showToast("Archivos adjuntados. Elige Mail o Gmail para enviar a " + ORDER_RECIPIENT_EMAIL);
+              return;
+            }
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === "AbortError") return;
+          }
+        }
+
+        if (excelRes && excelRes.blob) triggerBlobDownload(excelRes.blob, excelFilename);
+        if (pngRes && pngRes.blob) {
+          setTimeout(() => triggerBlobDownload(pngRes.blob, pngFilename), 450);
+        }
+        setTimeout(() => {
+          window.location.href = mailtoUrl;
+        }, 950);
+        showToast("Descargados " + excelFilename + " y " + pngFilename + ". Adjúntalos con el clip (📎) en tu correo.");
       }
 
       function openOrderModal() {
@@ -1769,8 +1826,7 @@
         if (d.accessories.length) d.accessories.forEach(a => lines.push("  - " + a.name + ": " + a.qty + " " + a.unit));
         else lines.push("  - Ninguno");
         if (notes) lines.push("", "*Notas:* " + notes);
-        return lines.join("
-");
+        return lines.join("\n");
       }
 
       function sendWhatsApp() {
@@ -2345,10 +2401,15 @@
             fullName: document.getElementById("buyerFullName").value.trim() || "Cliente Cotización",
             email: document.getElementById("buyerEmail").value.trim() || "-",
             phone: document.getElementById("buyerPhone").value.trim() || "-",
-            address: document.getElementById("buyerAddress").value.trim() || "-"
+            address: document.getElementById("buyerAddress").value.trim() || "-",
+            city: document.getElementById("buyerCity").value.trim() || "-",
+            country: document.getElementById("buyerCountry").value.trim() || "-"
           };
-          const fname = generateValuedExcel(buyerData);
-          if (fname) showToast("Planilla descargada: " + fname);
+          const res = generateValuedExcel(buyerData);
+          if (res && res.blob) {
+            triggerBlobDownload(res.blob, res.filename);
+            showToast("Planilla descargada: " + res.filename);
+          }
         });
 
         document.getElementById("buyerOrderForm").addEventListener("submit", handleOrderEmailSubmission);
@@ -2400,15 +2461,7 @@
         document.getElementById("cancelExportJson").addEventListener("click", () => document.getElementById("exportJsonModal").classList.add("hidden"));
         document.getElementById("confirmExportJson").addEventListener("click", runExportJson);
 
-        const btnImportJsonTrigger = document.getElementById("btnImportJsonTrigger");
         const inputImportJson = document.getElementById("inputImportJson");
-        if (btnImportJsonTrigger && inputImportJson) {
-          btnImportJsonTrigger.addEventListener("click", () => {
-            inputImportJson.value = "";
-            inputImportJson.click();
-          });
-        }
-
         if (inputImportJson) {
           inputImportJson.addEventListener("change", e => {
             const file = e.target.files && e.target.files[0];
