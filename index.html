@@ -44,10 +44,13 @@
       width: 100%;
       height: 100%;
       background-color: #ffffff;
+      border: 1px solid transparent;
     }
     .show-grid .tile-cell {
-      border-right: 1px solid #cbd5e1;
-      border-bottom: 1px solid #cbd5e1;
+      border: 1px solid rgba(51, 65, 85, 0.45);
+    }
+    .board-30.show-grid .tile-cell {
+      border: 0.75px solid rgba(51, 65, 85, 0.42);
     }
     .swatch-rect {
       border-radius: 0;
@@ -103,7 +106,7 @@
           <span>🖼️</span>
           <span>Foto a Mosaico</span>
         </button>
-        <input id="inputPhotoMosaic" type="file" accept="image/*" style="display:none" />
+        <input id="inputPhotoMosaic" type="file" accept="image/*" style="position:fixed; left:-9999px; opacity:0;" />
 
         <button id="btnSaveArchive" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition shadow-sm" title="Guarda el diseño en la lista de Archivados del navegador">
           <span>💾</span>
@@ -237,10 +240,10 @@
             <button id="btnExportJson" type="button" class="w-full py-2.5 px-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm transition">
               ⬇ Exportar respaldo (.json)
             </button>
-            <label for="inputImportJson" class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm text-center cursor-pointer transition block">
+            <button id="btnImportJsonTrigger" type="button" class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm text-center cursor-pointer transition">
               ⬆ Importar respaldo (.json)
-            </label>
-            <input id="inputImportJson" type="file" accept=".json,application/json,text/plain,*/*" class="sr-only" />
+            </button>
+            <input id="inputImportJson" type="file" accept=".json,application/json,text/plain,*/*" style="position:fixed; left:-9999px; opacity:0;" />
           </div>
         </div>
 
@@ -282,7 +285,6 @@
           </div>
         </div>
 
-        <!-- RESUMEN SOLO VALOR NETO + IVA PARA EL CLIENTE -->
         <div class="border-2 border-teal-600 bg-teal-50/40 p-4 space-y-2.5">
           <div class="flex items-center justify-between text-sm text-slate-700">
             <span class="font-semibold">Valor Final Neto (Materiales y Accesorios):</span>
@@ -301,7 +303,6 @@
           </p>
         </div>
 
-        <!-- PASO 1: ACEPTAR PRESUPUESTO -->
         <div id="quoteAcceptBox" class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 p-3.5">
           <div class="text-xs text-slate-600">
             ¿Estás conforme con el presupuesto? Completa tus datos para generar la planilla Excel valorizada y enviar tu pedido.
@@ -311,7 +312,6 @@
           </button>
         </div>
 
-        <!-- PASO 2: FORMULARIO DEL COMPRADOR (SE DESPLIEGA AL ACEPTAR) -->
         <form id="buyerOrderForm" class="hidden space-y-3 border-t-2 border-slate-200 pt-4">
           <div class="flex items-center justify-between">
             <h4 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">📦 Datos del Solicitante para Despacho</h4>
@@ -784,9 +784,12 @@
             } else if (t.startsWith("#")) {
               out[i] = t.toUpperCase();
             } else {
-              const match = PALETTE_48.find(p => p.name.toLowerCase() === t.toLowerCase());
+              const match = PALETTE_48.find(p => p.name.toLowerCase() === t.toLowerCase() || p.shortName.toLowerCase() === t.toLowerCase());
               out[i] = match ? match.hex : null;
             }
+          } else if (typeof cell === "number") {
+            const byCode = PALETTE_48.find(p => p.code === cell);
+            out[i] = byCode ? byCode.hex : null;
           } else if (typeof cell === "object") {
             const cVal = cell.color || cell.hex || cell.fill || cell.value || null;
             out[i] = (typeof cVal === "string" && cVal.startsWith("#")) ? cVal.toUpperCase() : null;
@@ -1004,13 +1007,19 @@
         '</div>';
       }
 
+      function applyBoardGridClasses(board) {
+        if (!board) return;
+        board.classList.toggle("board-30", state.size === 30);
+        board.classList.toggle("show-grid", Boolean(state.showGrid));
+      }
+
       function renderBoard() {
         const board = document.getElementById("mosaicBoard");
         if (!board) return;
         const tpl = "repeat(" + state.size + ", minmax(0, 1fr))";
         board.style.gridTemplateColumns = tpl;
         board.style.gridTemplateRows = tpl;
-        board.classList.toggle("show-grid", state.showGrid);
+        applyBoardGridClasses(board);
 
         board.innerHTML = "";
         const total = state.size * state.size;
@@ -1352,7 +1361,7 @@
         if (Array.isArray(parsed)) {
           candidates = parsed;
         } else if (parsed && typeof parsed === "object") {
-          const keys = ["designs", "archivedDesigns", "archive", "items", "mosaicos", "mosaics", "data", "backup", "records"];
+          const keys = ["designs", "archivedDesigns", "savedDesigns", "archive", "items", "mosaicos", "mosaics", "data", "backup", "records"];
           for (let i = 0; i < keys.length; i++) {
             if (Array.isArray(parsed[keys[i]])) {
               candidates = parsed[keys[i]];
@@ -1361,6 +1370,12 @@
           }
           if (candidates.length === 0 && (parsed.tiles || parsed.grid || parsed.cells || parsed.board || parsed.matrix || parsed.colors)) {
             candidates = [parsed];
+          }
+          if (candidates.length === 0) {
+            const vals = Object.values(parsed);
+            if (vals.length > 0 && vals.every(v => v && typeof v === "object" && Array.isArray(v.tiles || v.grid || v.cells || v.board || v.matrix))) {
+              candidates = vals;
+            }
           }
         }
 
@@ -1403,7 +1418,7 @@
             const parsed = JSON.parse(txt.trim());
             const imported = extractDesignsFromAnyJson(parsed);
             if (imported.length === 0) {
-              showToast("El archivo JSON no contiene diseños reconocibles.");
+              showToast("El archivo JSON no contiene mosaicos reconocibles.");
               return;
             }
             const seen = new Set(state.archive.map(d => d.id));
@@ -1413,11 +1428,14 @@
             });
             saveState();
             updateStats();
-            showToast("Se importaron " + imported.length + " diseño(s)");
+            showToast("Se cargaron " + imported.length + " mosaico(s) en Archivados");
             openArchiveModal();
           } catch (err) {
-            showToast("Archivo JSON inválido o dañado.");
+            showToast("No se pudo leer el JSON: verifica que sea un archivo válido.");
           }
+        };
+        reader.onerror = function () {
+          showToast("Error al leer el archivo seleccionado.");
         };
         reader.readAsText(file, "UTF-8");
       }
@@ -1691,7 +1709,8 @@
 
         const mailtoUrl = "mailto:" + ORDER_RECIPIENT_EMAIL +
           "?subject=" + encodeURIComponent(subject) +
-          "&body=" + encodeURIComponent(bodyLines.join("\n"));
+          "&body=" + encodeURIComponent(bodyLines.join("
+"));
 
         window.location.href = mailtoUrl;
         showToast("Excel valorizado y diseño descargados. Adjúntalos en el correo que se abrió.");
@@ -1750,7 +1769,8 @@
         if (d.accessories.length) d.accessories.forEach(a => lines.push("  - " + a.name + ": " + a.qty + " " + a.unit));
         else lines.push("  - Ninguno");
         if (notes) lines.push("", "*Notas:* " + notes);
-        return lines.join("\n");
+        return lines.join("
+");
       }
 
       function sendWhatsApp() {
@@ -2280,10 +2300,10 @@
         });
 
         document.getElementById("toggleGridLines").addEventListener("change", e => {
-          state.showGrid = e.target.checked;
-          const b = document.getElementById("mosaicBoard");
-          if (b) b.classList.toggle("show-grid", state.showGrid);
+          state.showGrid = Boolean(e.target.checked);
+          applyBoardGridClasses(document.getElementById("mosaicBoard"));
           saveState();
+          showToast(state.showGrid ? "Cuadrícula activada" : "Cuadrícula oculta");
         });
 
         document.getElementById("designNameInput").addEventListener("input", e => {
@@ -2380,11 +2400,22 @@
         document.getElementById("cancelExportJson").addEventListener("click", () => document.getElementById("exportJsonModal").classList.add("hidden"));
         document.getElementById("confirmExportJson").addEventListener("click", runExportJson);
 
-        document.getElementById("inputImportJson").addEventListener("change", e => {
-          const file = e.target.files && e.target.files[0];
-          if (file) importJsonFile(file);
-          e.target.value = "";
-        });
+        const btnImportJsonTrigger = document.getElementById("btnImportJsonTrigger");
+        const inputImportJson = document.getElementById("inputImportJson");
+        if (btnImportJsonTrigger && inputImportJson) {
+          btnImportJsonTrigger.addEventListener("click", () => {
+            inputImportJson.value = "";
+            inputImportJson.click();
+          });
+        }
+
+        if (inputImportJson) {
+          inputImportJson.addEventListener("change", e => {
+            const file = e.target.files && e.target.files[0];
+            if (file) importJsonFile(file);
+            e.target.value = "";
+          });
+        }
 
         const photoInputMain = document.getElementById("inputPhotoMosaic");
         const btnOpenPhotoPicker = document.getElementById("btnOpenPhotoPicker");
